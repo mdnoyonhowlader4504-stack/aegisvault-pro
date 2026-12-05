@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootFakeShutdown"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+    <LinearLayout android:id="@+id/layoutShuttingDown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" android:gravity="center" android:orientation="vertical">
+        <ProgressBar android:layout_width="48dp" android:layout_height="48dp" android:indeterminateTint="#FFFFFF" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Shutting down..." android:textColor="#E2E8F0" android:textSize="18sp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/layoutUnlockTrap" android:layout_width="280dp" android:layout_height="wrap_content" android:layout_centerInParent="true" android:background="@drawable/bg_cyber_card_glow" android:orientation="vertical" android:padding="20dp" android:visibility="gone">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="STEALTH MODE LOCKED" android:textColor="#00E5FF" android:textSize="15sp" android:textStyle="bold" />
+        <EditText android:id="@+id/etStealthPin" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="10dp" android:background="#1E293B" android:hint="Enter Master PIN" android:inputType="numberPassword" android:paddingHorizontal="10dp" android:textColor="#FFFFFF" android:textColorHint="#64748B" />
+        <Button android:id="@+id/btnExitStealth" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="10dp" android:background="@drawable/bg_button_cyan" android:text="UNLOCK DEVICE" android:textColor="#050A18" android:textStyle="bold" />
+    </LinearLayout>
+</RelativeLayout>

@@ -692,80 +692,89 @@ public class MainActivity extends AppCompatActivity {
 
                     String aiVerdict = "UNKNOWN";
                     String aiReason = "";
+                    String apiErrorDetail = "";
                     boolean aiSuccess = false;
 
-                    try {
-                        String promptText = "You are a strict cybersecurity threat analyst with live Google Search. Analyze this URL and domain deeply using Google Search to check its real-world reputation, ownership, cloaked gambling/betting redirects (like hidden WordPress CSS/JS redirects), phishing, dark web, or legitimate business identity.\n"
-                                + "Original Input: " + normalized + "\n"
-                                + "Final Destination: " + current + "\n"
-                                + "Domain Host: " + hostOnly + "\n"
-                                + "Page Title: " + pageTitle + "\n\n"
-                                + "Reply STRICTLY in 2 lines only:\n"
-                                + "VERDICT: [SAFE or DANGER or CAUTION]\n"
-                                + "REASON: [Clear 1-sentence explanation of what this site really is based on Google Search]";
+                    String promptText = "You are an elite cybersecurity threat analyst. Deeply analyze this URL and domain for real-world reputation, ownership, cloaked gambling/betting redirects, phishing, malware, or legitimate business identity.\n"
+                            + "Original Input: " + normalized + "\n"
+                            + "Final Destination: " + current + "\n"
+                            + "Domain Host: " + hostOnly + "\n"
+                            + "Page Title: " + pageTitle + "\n\n"
+                            + "Reply STRICTLY in 2 lines only:\n"
+                            + "VERDICT: [SAFE or DANGER or CAUTION]\n"
+                            + "REASON: [Clear 1-sentence explanation of what this site really is]";
 
-                        org.json.JSONObject textPart = new org.json.JSONObject();
-                        textPart.put("text", promptText);
-                        org.json.JSONArray partsArr = new org.json.JSONArray();
-                        partsArr.put(textPart);
-                        org.json.JSONObject contentObj = new org.json.JSONObject();
-                        contentObj.put("parts", partsArr);
-                        org.json.JSONArray contentsArr = new org.json.JSONArray();
-                        contentsArr.put(contentObj);
+                    for (int attempt = 0; attempt < 2 && !aiSuccess; attempt++) {
+                        try {
+                            org.json.JSONObject textPart = new org.json.JSONObject();
+                            textPart.put("text", promptText);
+                            org.json.JSONArray partsArr = new org.json.JSONArray();
+                            partsArr.put(textPart);
+                            org.json.JSONObject contentObj = new org.json.JSONObject();
+                            contentObj.put("parts", partsArr);
+                            org.json.JSONArray contentsArr = new org.json.JSONArray();
+                            contentsArr.put(contentObj);
 
-                        org.json.JSONObject googleSearchTool = new org.json.JSONObject();
-                        googleSearchTool.put("google_search", new org.json.JSONObject());
-                        org.json.JSONArray toolsArr = new org.json.JSONArray();
-                        toolsArr.put(googleSearchTool);
-
-                        org.json.JSONObject payload = new org.json.JSONObject();
-                        payload.put("contents", contentsArr);
-                        payload.put("tools", toolsArr);
-
-                        java.net.URL apiUrl = new java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey);
-                        java.net.HttpURLConnection conn = (java.net.HttpURLConnection) apiUrl.openConnection();
-                        conn.setRequestMethod("POST");
-                        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                        conn.setConnectTimeout(10000);
-                        conn.setReadTimeout(15000);
-                        conn.setDoOutput(true);
-
-                        java.io.OutputStream os = conn.getOutputStream();
-                        os.write(payload.toString().getBytes("UTF-8"));
-                        os.close();
-
-                        int status = conn.getResponseCode();
-                        java.io.InputStream is = (status >= 200 && status < 300) ? conn.getInputStream() : conn.getErrorStream();
-                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8"));
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = br.readLine()) != null) sb.append(line);
-                        br.close();
-
-                        if (status >= 200 && status < 300) {
-                            org.json.JSONObject respJson = new org.json.JSONObject(sb.toString());
-                            org.json.JSONArray candidates = respJson.getJSONArray("candidates");
-                            org.json.JSONObject firstCand = candidates.getJSONObject(0);
-                            org.json.JSONObject candContent = firstCand.getJSONObject("content");
-                            org.json.JSONArray candParts = candContent.getJSONArray("parts");
-                            StringBuilder fullAiText = new StringBuilder();
-                            for (int i = 0; i < candParts.length(); i++) {
-                                if (candParts.getJSONObject(i).has("text")) {
-                                    fullAiText.append(candParts.getJSONObject(i).getString("text")).append("\n");
-                                }
+                            org.json.JSONObject payload = new org.json.JSONObject();
+                            payload.put("contents", contentsArr);
+                            if (attempt == 0) {
+                                org.json.JSONObject googleSearchTool = new org.json.JSONObject();
+                                googleSearchTool.put("google_search", new org.json.JSONObject());
+                                org.json.JSONArray toolsArr = new org.json.JSONArray();
+                                toolsArr.put(googleSearchTool);
+                                payload.put("tools", toolsArr);
                             }
-                            String out = fullAiText.toString().trim();
-                            for (String l : out.split("\n")) {
-                                String cleanLine = l.replace("*", "").trim();
-                                if (cleanLine.toUpperCase().startsWith("VERDICT:")) {
-                                    aiVerdict = cleanLine.substring(8).trim().toUpperCase();
-                                } else if (cleanLine.toUpperCase().startsWith("REASON:")) {
-                                    aiReason = cleanLine.substring(7).trim();
+
+                            java.net.URL apiUrl = new java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey);
+                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) apiUrl.openConnection();
+                            conn.setRequestMethod("POST");
+                            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                            conn.setConnectTimeout(10000);
+                            conn.setReadTimeout(15000);
+                            conn.setDoOutput(true);
+
+                            java.io.OutputStream os = conn.getOutputStream();
+                            os.write(payload.toString().getBytes("UTF-8"));
+                            os.close();
+
+                            int status = conn.getResponseCode();
+                            java.io.InputStream is = (status >= 200 && status < 300) ? conn.getInputStream() : conn.getErrorStream();
+                            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8"));
+                            StringBuilder sb = new StringBuilder();
+                            String line;
+                            while ((line = br.readLine()) != null) sb.append(line);
+                            br.close();
+
+                            if (status >= 200 && status < 300) {
+                                org.json.JSONObject respJson = new org.json.JSONObject(sb.toString());
+                                org.json.JSONArray candidates = respJson.getJSONArray("candidates");
+                                org.json.JSONObject firstCand = candidates.getJSONObject(0);
+                                org.json.JSONObject candContent = firstCand.getJSONObject("content");
+                                org.json.JSONArray candParts = candContent.getJSONArray("parts");
+                                StringBuilder fullAiText = new StringBuilder();
+                                for (int i = 0; i < candParts.length(); i++) {
+                                    if (candParts.getJSONObject(i).has("text")) {
+                                        fullAiText.append(candParts.getJSONObject(i).getString("text")).append("\n");
+                                    }
                                 }
+                                String out = fullAiText.toString().trim();
+                                for (String l : out.split("\n")) {
+                                    String cleanLine = l.replace("*", "").trim();
+                                    if (cleanLine.toUpperCase().startsWith("VERDICT:")) {
+                                        aiVerdict = cleanLine.substring(8).trim().toUpperCase();
+                                    } else if (cleanLine.toUpperCase().startsWith("REASON:")) {
+                                        aiReason = cleanLine.substring(7).trim();
+                                    }
+                                }
+                                if (!aiReason.isEmpty()) aiSuccess = true;
+                            } else {
+                                apiErrorDetail = "HTTP " + status + ": " + sb.toString();
+                                if (apiErrorDetail.length() > 140) apiErrorDetail = apiErrorDetail.substring(0, 140) + "...";
                             }
-                            if (!aiReason.isEmpty()) aiSuccess = true;
+                        } catch (Exception e) {
+                            apiErrorDetail = e.getClass().getSimpleName() + ": " + e.getMessage();
                         }
-                    } catch (Exception ignored) {}
+                    }
 
                     String destInfo = "\n🎯 Origin / Host: " + (hostOnly.isEmpty() ? "Masked / Unknown" : hostOnly)
                             + (!current.equalsIgnoreCase(normalized) ? "\n🔗 Final Destination: " + current : "")
@@ -946,13 +955,13 @@ public class MainActivity extends AppCompatActivity {
                 webView.evaluateJavascript(
                     "(function() { " +
                     "  var txt = document.body ? document.body.innerText : \"\"; " +
-                    "  var m = txt.match(/(AIzaSy[A-Za-z0-9_\\-]{33}|AQ\\.[A-Za-z0-9_\\-]{35,80})/); " +
+                    "  var m = txt.match(/AIzaSy[A-Za-z0-9_\\-]{33}/); " +
                     "  return m ? m[0] : \"\"; " +
                     "})();",
                     val -> {
                         if (val != null) {
                             String clean = val.replace("\"", "").trim();
-                            if ((clean.startsWith("AIzaSy") || clean.startsWith("AQ.")) && clean.length() >= 35 && !captured[0]) {
+                            if (clean.startsWith("AIzaSy") && clean.length() == 39 && !captured[0]) {
                                 captured[0] = true;
                                 saveUserApiKey(clean);
                                 webDialog.dismiss();

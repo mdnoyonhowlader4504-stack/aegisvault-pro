@@ -87,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
         applySavedTheme();
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        if (getUserApiKey().isEmpty()) { showMandatoryKeySetupDialog(null); }
 
         Intent serviceIntent = new Intent(this, SecurityGuardService.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent);
@@ -677,7 +678,11 @@ public class MainActivity extends AppCompatActivity {
                 try { detectedSource = "Domain: " + new URL(current).getHost(); } catch (Exception ignored) {}
             }
 
-            String apiKey = new String(android.util.Base64.decode("QVEuQWI4Uk42S0tYV1g3VU92aU1qZEEwbEVZUjlNVzRFRXc4aUFvSnhlUXZqcF8zUm9Xa1E=", android.util.Base64.DEFAULT));
+            String apiKey = getUserApiKey();
+                    if (apiKey.isEmpty()) {
+                        runOnUiThread(() -> showMandatoryKeySetupDialog(null));
+                        return;
+                    }
                     String finalLower = current.toLowerCase();
                     String hostOnly = "";
                     try {
@@ -870,4 +875,114 @@ public class MainActivity extends AppCompatActivity {
         tvStatCharger.setText(SecurityGuardService.isChargerActive ? "ON ●" : "OFF");
         tvStatCharger.setTextColor(SecurityGuardService.isChargerActive ? 0xFF10B981 : 0xFF0284C7);
     }
+
+    private String getUserApiKey() {
+        return getSharedPreferences("AegisVaultPrefs", MODE_PRIVATE).getString("user_gemini_api_key", "").trim();
+    }
+
+    private void saveUserApiKey(String key) {
+        getSharedPreferences("AegisVaultPrefs", MODE_PRIVATE).edit().putString("user_gemini_api_key", key.trim()).apply();
+    }
+
+    private void showMandatoryKeySetupDialog(Runnable onKeyReady) {
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+        builder.setTitle("⚡ 1-Click AI Engine Activation Required");
+        builder.setMessage("To use Unlimited Live Google Search & AI Threat Detection for free, connect your personal Google AI Key in 1 click. No manual copy-paste needed!");
+        builder.setCancelable(false);
+
+        builder.setPositiveButton("🚀 1-Click Create & Auto-Set Key", (dialog, which) -> {
+            openAutoKeyCaptureWebView(onKeyReady);
+        });
+
+        builder.setNeutralButton("Paste Key Manually", (dialog, which) -> {
+            android.widget.EditText input = new android.widget.EditText(this);
+            input.setHint("Paste your Google AI Studio Key...");
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Enter Personal AI Key")
+                .setView(input)
+                .setPositiveButton("Save & Activate", (d2, w2) -> {
+                    String k = input.getText().toString().trim();
+                    if (k.length() > 20) {
+                        saveUserApiKey(k);
+                        android.widget.Toast.makeText(this, "✅ Personal AI Key Activated!", android.widget.Toast.LENGTH_LONG).show();
+                        if (onKeyReady != null) onKeyReady.run();
+                    } else {
+                        android.widget.Toast.makeText(this, "❌ Invalid Key! Try 1-Click Setup.", android.widget.Toast.LENGTH_SHORT).show();
+                        showMandatoryKeySetupDialog(onKeyReady);
+                    }
+                })
+                .setNegativeButton("Back", (d2, w2) -> showMandatoryKeySetupDialog(onKeyReady))
+                .show();
+        });
+
+        builder.show();
+    }
+
+    private void openAutoKeyCaptureWebView(Runnable onKeyReady) {
+        android.app.Dialog webDialog = new android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF0F172A);
+
+        android.widget.TextView banner = new android.widget.TextView(this);
+        banner.setText("👆 Tap \"Create API key\" below — App will auto-capture & close automatically!");
+        banner.setTextColor(0xFF10B981);
+        banner.setTextSize(14f);
+        banner.setPadding(24, 24, 24, 24);
+        banner.setBackgroundColor(0xFF1E293B);
+        root.addView(banner);
+
+        android.webkit.WebView webView = new android.webkit.WebView(this);
+        webView.getSettings().setJavaScriptEnabled(true);
+        webView.getSettings().setDomStorageEnabled(true);
+        webView.getSettings().setUserAgentString("Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
+
+        final boolean[] captured = {false};
+        android.os.Handler poller = new android.os.Handler(android.os.Looper.getMainLooper());
+        Runnable scanTask = new Runnable() {
+            @Override
+            public void run() {
+                if (captured[0] || !webDialog.isShowing()) return;
+                webView.evaluateJavascript(
+                    "(function() { " +
+                    "  var txt = document.body ? document.body.innerText : \"\"; " +
+                    "  var m = txt.match(/(AIzaSy[A-Za-z0-9_\\-]{33}|AQ\\.[A-Za-z0-9_\\-]{35,80})/); " +
+                    "  return m ? m[0] : \"\"; " +
+                    "})();",
+                    val -> {
+                        if (val != null) {
+                            String clean = val.replace("\"", "").trim();
+                            if ((clean.startsWith("AIzaSy") || clean.startsWith("AQ.")) && clean.length() >= 35 && !captured[0]) {
+                                captured[0] = true;
+                                saveUserApiKey(clean);
+                                webDialog.dismiss();
+                                android.widget.Toast.makeText(MainActivity.this, "✅ Unlimited AI Key Auto-Captured & Saved!", android.widget.Toast.LENGTH_LONG).show();
+                                if (onKeyReady != null) onKeyReady.run();
+                                return;
+                            }
+                        }
+                        poller.postDelayed(this, 1200);
+                    }
+                );
+            }
+        };
+
+        webView.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override
+            public void onPageFinished(android.webkit.WebView view, String url) {
+                super.onPageFinished(view, url);
+                poller.postDelayed(scanTask, 1200);
+            }
+        });
+
+        root.addView(webView, new android.widget.LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        webDialog.setContentView(root);
+        webDialog.setOnDismissListener(d -> poller.removeCallbacks(scanTask));
+        webDialog.show();
+        webView.loadUrl("https://aistudio.google.com/apikey");
+    }
+
 }

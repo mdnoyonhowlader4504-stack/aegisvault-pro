@@ -1,1 +1,4 @@
-<resources><string name="app_name">AegisVault Pro</string></resources>
+<resources>
+    <string name="app_name">AegisVault Pro</string>
+    <string name="acc_desc">AegisVault Pro Lockscreen Guard: Blocks unauthorized Power-Off menu and Quick Settings shade while device is locked.</string>
+</resources>

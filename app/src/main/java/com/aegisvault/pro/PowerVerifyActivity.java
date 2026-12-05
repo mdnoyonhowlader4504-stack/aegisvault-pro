@@ -1,14 +1,11 @@
 package com.aegisvault.pro;
 
-import android.app.admin.DevicePolicyManager;
-import android.content.ComponentName;
-import android.content.Context;
-import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -17,112 +14,144 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
 import java.util.concurrent.Executor;
 
 public class PowerVerifyActivity extends AppCompatActivity {
+    public static volatile boolean isShowing = false;
+    private LinearLayout fallbackPinBox;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        isShowing = true;
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-                | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setBackgroundColor(Color.parseColor("#050A18"));
-        root.setPadding(60, 60, 60, 60);
+        root.setPadding(64, 64, 64, 64);
 
         TextView title = new TextView(this);
-        title.setText("🛑 POWER-OFF SECURITY LOCK");
-        title.setTextColor(Color.parseColor("#EF4444"));
+        title.setText("🛡️ POWER-OFF VERIFICATION");
+        title.setTextColor(Color.parseColor("#00E5FF"));
         title.setTextSize(20f);
         title.setTypeface(null, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
 
         TextView sub = new TextView(this);
-        sub.setText("\nBiometric Fingerprint or Master PIN is required before shutting down or restarting this device.\n");
+        sub.setText("\nVerify Fingerprint or Phone Lock Password to shut down or restart.\n");
         sub.setTextColor(Color.parseColor("#94A3B8"));
         sub.setTextSize(14f);
         sub.setGravity(Gravity.CENTER);
 
+        Button btnRetryBio = new Button(this);
+        btnRetryBio.setText("VERIFY FINGERPRINT / DEVICE LOCK");
+        btnRetryBio.setBackgroundColor(Color.parseColor("#10B981"));
+        btnRetryBio.setTextColor(Color.WHITE);
+        btnRetryBio.setTypeface(null, Typeface.BOLD);
+
+        Button btnCancel = new Button(this);
+        btnCancel.setText("CANCEL (RETURN TO PHONE)");
+        btnCancel.setBackgroundColor(Color.parseColor("#1E293B"));
+        btnCancel.setTextColor(Color.parseColor("#94A3B8"));
+
+        fallbackPinBox = new LinearLayout(this);
+        fallbackPinBox.setOrientation(LinearLayout.VERTICAL);
+        fallbackPinBox.setVisibility(View.GONE);
+        fallbackPinBox.setPadding(0, 24, 0, 24);
+
         EditText etPin = new EditText(this);
-        etPin.setHint("Enter Master PIN");
+        etPin.setHint("Enter App Master PIN");
         etPin.setHintTextColor(Color.parseColor("#64748B"));
         etPin.setTextColor(Color.WHITE);
         etPin.setBackgroundColor(Color.parseColor("#1E293B"));
         etPin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        etPin.setPadding(36, 30, 36, 30);
+        etPin.setPadding(36, 28, 36, 28);
 
         Button btnVerifyPin = new Button(this);
-        btnVerifyPin.setText("VERIFY PIN TO ALLOW POWER-OFF");
+        btnVerifyPin.setText("UNLOCK WITH APP PIN");
         btnVerifyPin.setBackgroundColor(Color.parseColor("#00E5FF"));
         btnVerifyPin.setTextColor(Color.parseColor("#050A18"));
         btnVerifyPin.setTypeface(null, Typeface.BOLD);
 
-        Button btnBio = new Button(this);
-        btnBio.setText("SCAN FINGERPRINT");
-        btnBio.setBackgroundColor(Color.parseColor("#10B981"));
-        btnBio.setTextColor(Color.WHITE);
-        btnBio.setTypeface(null, Typeface.BOLD);
+        fallbackPinBox.addView(etPin);
+        fallbackPinBox.addView(btnVerifyPin);
 
         root.addView(title);
         root.addView(sub);
-        root.addView(etPin);
-        root.addView(btnVerifyPin);
-        root.addView(btnBio);
+        root.addView(btnRetryBio);
+        root.addView(fallbackPinBox);
+        root.addView(btnCancel);
         setContentView(root);
+
+        btnRetryBio.setOnClickListener(v -> launchSystemAuth());
+        btnCancel.setOnClickListener(v -> {
+            isShowing = false;
+            finish();
+        });
 
         btnVerifyPin.setOnClickListener(v -> {
             if (SecurityCryptoVault.verifyPin(this, etPin.getText().toString().trim())) {
                 grantTemporaryShutdown();
             } else {
-                triggerTheftAlarm();
+                Toast.makeText(this, "Incorrect App PIN!", Toast.LENGTH_SHORT).show();
             }
         });
 
-        btnBio.setOnClickListener(v -> showFingerprintPrompt());
-        showFingerprintPrompt();
+        launchSystemAuth();
     }
 
-    private void showFingerprintPrompt() {
+    private void launchSystemAuth() {
+        BiometricManager bm = BiometricManager.from(this);
+        int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG
+                | BiometricManager.Authenticators.BIOMETRIC_WEAK
+                | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+
+        if (bm.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+            fallbackPinBox.setVisibility(View.VISIBLE);
+            return;
+        }
+
         Executor executor = ContextCompat.getMainExecutor(this);
         BiometricPrompt bp = new BiometricPrompt(this, executor, new BiometricPrompt.AuthenticationCallback() {
             @Override
             public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult result) {
                 grantTemporaryShutdown();
             }
+
+            @Override
+            public void onAuthenticationError(int errorCode, @NonNull CharSequence errString) {
+                fallbackPinBox.setVisibility(View.VISIBLE);
+            }
         });
+
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Verify Identity to Power Off")
-                .setSubtitle("Scan Fingerprint to unlock Power Menu for 15 seconds")
-                .setNegativeButtonText("Use Master PIN")
+                .setTitle("AegisVault Power Guard")
+                .setSubtitle("Scan Fingerprint or enter Phone Password")
+                .setAllowedAuthenticators(authenticators)
                 .build();
-        try { bp.authenticate(info); } catch (Exception ignored) {}
+        try {
+            bp.authenticate(info);
+        } catch (Exception e) {
+            fallbackPinBox.setVisibility(View.VISIBLE);
+        }
     }
 
     private void grantTemporaryShutdown() {
         SecurityCryptoVault.powerBypassUntil = System.currentTimeMillis() + 15000;
-        Toast.makeText(this, "Verified! Power Menu unlocked for 15 seconds.", Toast.LENGTH_LONG).show();
+        isShowing = false;
+        Toast.makeText(this, "Verified! Power Menu unlocked for 15s.", Toast.LENGTH_LONG).show();
         finish();
     }
 
-    private void triggerTheftAlarm() {
-        Toast.makeText(this, "UNAUTHORIZED SHUTDOWN ATTEMPT!", Toast.LENGTH_SHORT).show();
-        Intent alarm = new Intent(this, SecurityGuardService.class);
-        alarm.setAction("ENABLE_POCKET");
-        startService(alarm);
-        try {
-            DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
-            ComponentName cn = new ComponentName(this, AegisDeviceAdminReceiver.class);
-            if (dpm != null && dpm.isAdminActive(cn)) dpm.lockNow();
-        } catch (Exception ignored) {}
-    }
-
     @Override
-    public void onBackPressed() {
-        triggerTheftAlarm();
+    protected void onDestroy() {
+        isShowing = false;
+        super.onDestroy();
     }
 }

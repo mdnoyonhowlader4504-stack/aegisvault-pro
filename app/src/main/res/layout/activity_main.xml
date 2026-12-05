@@ -42,7 +42,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_cyber_card_glow" android:gravity="center" android:orientation="vertical" android:padding="22dp">
                     <ImageView android:layout_width="96dp" android:layout_height="96dp" android:src="@drawable/app_logo" />
                     <TextView android:id="@+id/tvSecurityScore" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="PROTECTION SCORE: 99%" android:textColor="@color/accent_cyan" android:textSize="20sp" android:textStyle="bold" />
-                    <TextView android:id="@+id/tvEngineStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="SHA-256 Vault &amp; All-State Biometric Shield" android:textColor="@color/text_secondary" android:textSize="13sp" />
+                    <TextView android:id="@+id/tvEngineStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="SHA-256 Vault &amp; Smart Biometric Shield" android:textColor="@color/text_secondary" android:textSize="13sp" />
                     <Button android:id="@+id/btnQuickOptimize" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="16dp" android:background="@drawable/bg_button_cyan" android:text="RUN DEEP SECURITY AUDIT" android:textColor="#050A18" android:textStyle="bold" />
                 </LinearLayout>
 
@@ -66,10 +66,10 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_cyber_card_glow" android:orientation="vertical" android:padding="16dp">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="All-State Power-Off Biometric Guard" android:textColor="#F59E0B" android:textSize="15sp" android:textStyle="bold"/>
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Smart Power-Off Biometric Guard" android:textColor="#F59E0B" android:textSize="15sp" android:textStyle="bold"/>
                         <androidx.appcompat.widget.SwitchCompat android:id="@+id/swPowerLockGuard" android:layout_width="wrap_content" android:layout_height="wrap_content" />
                     </LinearLayout>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Requires Fingerprint/PIN before shutting down (even when phone is unlocked) &amp; blocks lockscreen shade." android:textColor="@color/text_secondary" android:textSize="12sp"/>
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Triggers Fingerprint or Phone Lock Password only when the real Power Menu opens." android:textColor="@color/text_secondary" android:textSize="12sp"/>
                     <Button android:id="@+id/btnOpenAccessibility" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="8dp" android:background="@drawable/bg_button_cyan" android:text="GRANT ACCESSIBILITY GUARD" android:textColor="#050A18" android:textSize="12sp" android:textStyle="bold" />
                     <Button android:id="@+id/btnEnableDeviceAdmin" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="8dp" android:background="@drawable/bg_button_emerald" android:text="ACTIVATE ANTI-UNINSTALL ADMIN" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
                 </LinearLayout>
@@ -134,86 +134,84 @@
         app:itemTextColor="@color/text_primary"
         app:menu="@menu/bottom_nav_menu" />
 
-    <!-- FULL-SCREEN PROFESSIONAL SETTINGS OVERLAY -->
+    <!-- PINTEREST-STYLE CLEAN SETTINGS OVERLAY (ABOVE BOTTOM NAV) -->
     <ScrollView
         android:id="@+id/viewSettings"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_above="@id/bottomNav"
         android:background="@color/bg_screen"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
 
-            <!-- Settings Header -->
+            <!-- Header -->
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingBottom="12dp">
-                <Button android:id="@+id/btnCloseSettings" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/bg_cyber_card" android:text="←" android:textColor="@color/text_primary" android:textSize="18sp" android:textStyle="bold" />
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="Settings &amp; Account" android:textColor="@color/text_primary" android:textSize="18sp" android:textStyle="bold" />
-                <View android:layout_width="42dp" android:layout_height="42dp" />
+                <TextView android:id="@+id/btnCloseSettings" android:layout_width="40dp" android:layout_height="40dp" android:gravity="center" android:text="‹" android:textColor="@color/text_primary" android:textSize="28sp" android:textStyle="bold" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="Your account" android:textColor="@color/text_primary" android:textSize="17sp" android:textStyle="bold" />
+                <View android:layout_width="40dp" android:layout_height="40dp" />
             </LinearLayout>
 
-            <!-- 1. CLOUD ACCOUNT & PROFILE CARD -->
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_cyber_card_glow" android:orientation="vertical" android:padding="16dp">
+            <!-- Profile Summary Card -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_cyber_card" android:orientation="vertical" android:padding="16dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                    <ImageView android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/app_logo" />
+                    <ImageView android:layout_width="50dp" android:layout_height="50dp" android:src="@drawable/app_logo" />
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
                         <TextView android:id="@+id/tvCloudUserName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Guest User" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
                         <TextView android:id="@+id/tvCloudUserEmail" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Local Vault Mode (Not Synced)" android:textColor="@color/text_secondary" android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
-
-                <LinearLayout android:id="@+id/layoutAuthForms" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical">
-                    <Button android:id="@+id/btnContinueGoogle" android:layout_width="match_parent" android:layout_height="44dp" android:background="@drawable/bg_button_emerald" android:text="G   CONTINUE WITH GOOGLE" android:textColor="#FFFFFF" android:textStyle="bold" />
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:paddingVertical="6dp" android:text="— OR CREATE CLOUD ACCOUNT —" android:textColor="@color/text_secondary" android:textSize="11sp" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                        <EditText android:id="@+id/etFirstName" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@color/bg_input" android:hint="First Name" android:paddingHorizontal="10dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" android:textSize="13sp" />
-                        <EditText android:id="@+id/etLastName" android:layout_width="0dp" android:layout_height="42dp" android:layout_weight="1" android:layout_marginStart="4dp" android:background="@color/bg_input" android:hint="Last Name" android:paddingHorizontal="10dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" android:textSize="13sp" />
-                    </LinearLayout>
-                    <EditText android:id="@+id/etCloudEmail" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="8dp" android:background="@color/bg_input" android:hint="Gmail Address (example@gmail.com)" android:inputType="textEmailAddress" android:paddingHorizontal="10dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" android:textSize="13sp" />
-                    <Button android:id="@+id/btnCreateAccount" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="8dp" android:background="@drawable/bg_button_cyan" android:text="CREATE &amp; SYNC ACCOUNT" android:textColor="#050A18" android:textStyle="bold" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="horizontal">
+                    <Button android:id="@+id/btnContinueGoogle" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/bg_button_emerald" android:text="Continue with Google" android:textAllCaps="false" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" />
+                    <Button android:id="@+id/btnOpenCreateAccount" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginStart="4dp" android:background="@drawable/bg_button_cyan" android:text="Create account" android:textAllCaps="false" android:textColor="#050A18" android:textSize="12sp" android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- 2. APPEARANCE (DAY & NIGHT MODE) -->
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:layout_marginBottom="6dp" android:text="APPEARANCE" android:textColor="@color/accent_cyan" android:textSize="11sp" android:textStyle="bold" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_cyber_card" android:orientation="vertical" android:padding="14dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="App Theme (Day / Night Mode)" android:textColor="@color/text_primary" android:textSize="14sp" android:textStyle="bold" />
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
-                    <Button android:id="@+id/btnThemeAuto" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:layout_marginEnd="4dp" android:background="@drawable/bg_button_cyan" android:text="AUTO" android:textColor="#050A18" android:textSize="11sp" android:textStyle="bold" />
-                    <Button android:id="@+id/btnThemeLight" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:layout_marginHorizontal="2dp" android:background="@drawable/bg_button_emerald" android:text="DAY (LIGHT)" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                    <Button android:id="@+id/btnThemeDark" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:layout_marginStart="4dp" android:background="@drawable/bg_button_danger" android:text="NIGHT (DARK)" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                </LinearLayout>
+            <!-- Section: Settings -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="Settings" android:textColor="@color/text_secondary" android:textSize="13sp" android:textStyle="bold" />
+
+            <LinearLayout android:id="@+id/rowAccountMgmt" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="4dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Account management" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/text_secondary" android:textSize="22sp" />
             </LinearLayout>
 
-            <!-- 3. SECURITY & MASTER PIN -->
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:layout_marginBottom="6dp" android:text="SECURITY &amp; VAULT" android:textColor="@color/accent_cyan" android:textSize="11sp" android:textStyle="bold" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_cyber_card" android:orientation="vertical" android:padding="14dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Change SHA-256 Master PIN" android:textColor="@color/text_primary" android:textSize="14sp" android:textStyle="bold" />
-                <EditText android:id="@+id/etOldPin" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="8dp" android:background="@color/bg_input" android:hint="Current (Old) PIN" android:inputType="numberPassword" android:maxLength="6" android:paddingHorizontal="10dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" />
-                <EditText android:id="@+id/etNewPin" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="8dp" android:background="@color/bg_input" android:hint="New PIN (4-6 Digits)" android:inputType="numberPassword" android:maxLength="6" android:paddingHorizontal="10dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" />
-                <EditText android:id="@+id/etConfirmNewPin" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="8dp" android:background="@color/bg_input" android:hint="Confirm New PIN" android:inputType="numberPassword" android:maxLength="6" android:paddingHorizontal="10dp" android:textColor="@color/text_primary" android:textColorHint="@color/text_secondary" />
-                <Button android:id="@+id/btnSavePin" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="10dp" android:background="@drawable/bg_button_cyan" android:text="UPDATE &amp; ENCRYPT PIN" android:textColor="#050A18" android:textStyle="bold" />
+            <LinearLayout android:id="@+id/rowAppearance" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="4dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Appearance (Day &amp; Night mode)" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/text_secondary" android:textSize="22sp" />
             </LinearLayout>
 
-            <!-- 4. SUPPORT, PRIVACY & ABOUT DEVELOPER -->
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:layout_marginBottom="6dp" android:text="SUPPORT &amp; LEGAL" android:textColor="@color/accent_cyan" android:textSize="11sp" android:textStyle="bold" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_cyber_card" android:orientation="vertical" android:padding="14dp">
-                <Button android:id="@+id/btnHelpDesk" android:layout_width="match_parent" android:layout_height="44dp" android:background="@drawable/bg_button_emerald" android:text="HELP DESK (EMAIL SUPPORT)   >" android:textColor="#FFFFFF" android:textStyle="bold" />
-                <Button android:id="@+id/btnPrivacyPolicy" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:background="@drawable/bg_button_cyan" android:text="PRIVACY POLICY &amp; DATA SAFETY   >" android:textColor="#050A18" android:textStyle="bold" />
+            <LinearLayout android:id="@+id/rowSecurity" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="4dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Security &amp; Master PIN" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/text_secondary" android:textSize="22sp" />
             </LinearLayout>
 
-            <!-- ABOUT CARD WITH DEVELOPER PHOTO -->
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:layout_marginBottom="6dp" android:text="ABOUT" android:textColor="@color/accent_cyan" android:textSize="11sp" android:textStyle="bold" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_cyber_card_glow" android:gravity="center" android:orientation="vertical" android:padding="20dp">
-                <ImageView android:layout_width="92dp" android:layout_height="92dp" android:scaleType="centerCrop" android:src="@drawable/dev_hossain" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="AegisVault Pro v2.0.0" android:textColor="@color/text_primary" android:textSize="18sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Made in Bangladesh" android:textColor="@color/accent_emerald" android:textSize="15sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Manufactured by MD Hossain Howlader" android:textColor="@color/accent_cyan" android:textSize="14sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Support: hossainhowlader4504@gmail.com" android:textColor="@color/text_secondary" android:textSize="12sp" />
+            <!-- Section: Support -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="Support" android:textColor="@color/text_secondary" android:textSize="13sp" android:textStyle="bold" />
+
+            <LinearLayout android:id="@+id/rowHelpCenter" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="4dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Help center" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/text_secondary" android:textSize="22sp" />
             </LinearLayout>
 
-            <!-- 5. LOGIN / LOGOUT ACTION -->
-            <Button android:id="@+id/btnLoginLogout" android:layout_width="match_parent" android:layout_height="46dp" android:layout_marginTop="16dp" android:layout_marginBottom="24dp" android:background="@drawable/bg_button_danger" android:text="LOG IN / SYNC ACCOUNT" android:textColor="#FFFFFF" android:textStyle="bold" />
+            <LinearLayout android:id="@+id/rowPrivacyPolicy" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="4dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Privacy policy" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/text_secondary" android:textSize="22sp" />
+            </LinearLayout>
+
+            <LinearLayout android:id="@+id/rowAbout" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="4dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="About" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/text_secondary" android:textSize="22sp" />
+            </LinearLayout>
+
+            <!-- Section: Login / Logout -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="Login" android:textColor="@color/text_secondary" android:textSize="13sp" android:textStyle="bold" />
+
+            <LinearLayout android:id="@+id/rowLoginLogout" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="4dp">
+                <TextView android:id="@+id/tvLoginLogoutRow" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Log in / Sync account" android:textColor="#EF4444" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/text_secondary" android:textSize="22sp" />
+            </LinearLayout>
+
         </LinearLayout>
     </ScrollView>
 

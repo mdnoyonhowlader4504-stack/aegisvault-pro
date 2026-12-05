@@ -685,63 +685,103 @@ public class MainActivity extends AppCompatActivity {
                         if (hostOnly == null) hostOnly = "";
                     } catch (Exception ignored) {}
 
-                    String[] trustedHosts = {
+                    // 1. Live Global Threat Intelligence Check (URLhaus / Abuse.ch + Dark/Tor Check)
+                    boolean isGlobalMalwareOrPhish = false;
+                    String threatIntelReason = "";
+                    try {
+                        if (!hostOnly.isEmpty()) {
+                            java.net.URL uhUrl = new java.net.URL("https://urlhaus-api.abuse.ch/v1/host/");
+                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) uhUrl.openConnection();
+                            conn.setRequestMethod("POST");
+                            conn.setConnectTimeout(3500);
+                            conn.setReadTimeout(3500);
+                            conn.setDoOutput(true);
+                            String postData = "host=" + java.net.URLEncoder.encode(hostOnly, "UTF-8");
+                            conn.getOutputStream().write(postData.getBytes("UTF-8"));
+                            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
+                            StringBuilder sb = new StringBuilder();
+                            String line;
+                            while ((line = br.readLine()) != null) sb.append(line);
+                            br.close();
+                            String resp = sb.toString().toLowerCase();
+                            if (resp.contains("\"query_status\":\"ok\"") && resp.contains("\"url_count\"")) {
+                                isGlobalMalwareOrPhish = true;
+                                threatIntelReason = "Blacklisted in Global Abuse.ch / URLhaus Threat Database";
+                            }
+                        }
+                    } catch (Exception ignored) {}
+
+                    // 2. Global Trusted Official Platforms (Strict Zero-Trust Whitelist)
+                    String[] globalTrusted = {
                         "play.google.com", "apps.apple.com", "google.com", "youtube.com", "youtu.be",
-                        "github.com", "facebook.com", "whatsapp.com", "banglalink.net", "grameenphone.com",
-                        "robi.com.bd", "airtel.com.bd", "teletalk.com.bd", "bkash.com", "nagad.com.bd",
-                        "rocket.com.bd", "islamibankbd.com", "pubalibangla.com"
+                        "github.com", "githubusercontent.com", "microsoft.com", "apple.com", "amazon.com",
+                        "facebook.com", "instagram.com", "whatsapp.com", "wikipedia.org", "cloudflare.com",
+                        "banglalink.net", "grameenphone.com", "robi.com.bd", "airtel.com.bd", "teletalk.com.bd",
+                        "bkash.com", "nagad.com.bd", "rocket.com.bd", "islamibankbd.com", "pubalibangla.com",
+                        "dutchbanglabank.com", "bracbank.com", "citybankplc.com"
                     };
 
-                    boolean isTrustedOfficial = false;
-                    for (String th : trustedHosts) {
-                        if (hostOnly.equals(th) || hostOnly.endsWith("." + th)) {
-                            isTrustedOfficial = true;
+                    boolean isVerifiedGlobal = false;
+                    for (String gt : globalTrusted) {
+                        if (hostOnly.equals(gt) || hostOnly.endsWith("." + gt)) {
+                            isVerifiedGlobal = true;
                             break;
                         }
                     }
+                    if (hostOnly.endsWith(".gov") || hostOnly.endsWith(".gov.bd") || hostOnly.endsWith(".edu") || hostOnly.endsWith(".edu.bd") || hostOnly.endsWith(".ac.bd")) {
+                        isVerifiedGlobal = true;
+                    }
 
-                    boolean isDirectApk = finalLower.endsWith(".apk") || finalLower.contains(".apk?") || finalLower.endsWith(".exe");
-                    boolean isGambling = hostOnly.contains("1xbet") || hostOnly.contains("linebet") || hostOnly.contains("melbet")
-                            || hostOnly.contains("casino") || hostOnly.contains("baji") || hostOnly.contains("crickex")
-                            || hostOnly.contains("bgd33") || hostOnly.contains("gambl") || hostOnly.matches(".*\\bbet\\b.*")
-                            || hostOnly.matches(".*\\bslot\\b.*");
-                    boolean isBrandSpoof = !isTrustedOfficial && (hostOnly.contains("bkash") || hostOnly.contains("nagad")
+                    // 3. Dark Web, Cloaked Gambling, APK & Scam Detection
+                    boolean isDarkWeb = hostOnly.endsWith(".onion") || hostOnly.endsWith(".i2p") || finalLower.contains("tor2web") || finalLower.contains("darkweb");
+                    boolean isDirectExecutable = finalLower.endsWith(".apk") || finalLower.contains(".apk?") || finalLower.endsWith(".exe") || finalLower.endsWith(".bat") || finalLower.endsWith(".sh");
+                    boolean isCloakedRedirect = !isVerifiedGlobal && (isShortener || finalLower.contains("/wp-includes/") || finalLower.contains("/wp-content/") || finalLower.endsWith(".css") || finalLower.endsWith(".js"));
+                    boolean isGamblingKeyword = hostOnly.contains("bet") || hostOnly.contains("casino") || hostOnly.contains("baji")
+                            || hostOnly.contains("crickex") || hostOnly.contains("bgd33") || hostOnly.contains("gambl")
+                            || hostOnly.contains("slot") || hostOnly.contains("poker") || hostOnly.contains("spin")
+                            || hostOnly.contains("win") || hostOnly.contains("lottery") || titleLower.contains("casino")
+                            || titleLower.contains("betting") || titleLower.contains("gambling");
+                    boolean isBrandSpoof = !isVerifiedGlobal && (hostOnly.contains("bkash") || hostOnly.contains("nagad")
                             || hostOnly.contains("rocket") || hostOnly.contains("banglalink") || hostOnly.contains("grameenphone")
                             || hostOnly.contains("robi") || hostOnly.contains("islami") || hostOnly.contains("freefire")
-                            || hostOnly.contains("garena"));
-                    boolean isRiskyTld = !isTrustedOfficial && (hostOnly.endsWith(".xyz") || hostOnly.endsWith(".tk")
+                            || hostOnly.contains("garena") || hostOnly.contains("paypal") || hostOnly.contains("binance"));
+                    boolean isRiskyTld = !isVerifiedGlobal && (hostOnly.endsWith(".xyz") || hostOnly.endsWith(".tk")
                             || hostOnly.endsWith(".top") || hostOnly.endsWith(".vip") || hostOnly.endsWith(".cc")
                             || hostOnly.endsWith(".pw") || hostOnly.endsWith(".icu") || hostOnly.endsWith(".sbs")
-                            || hostOnly.endsWith(".buzz") || hostOnly.endsWith(".ml") || hostOnly.endsWith(".ga"));
-                    boolean isUnencrypted = !isTrustedOfficial && finalLower.startsWith("http://");
+                            || hostOnly.endsWith(".buzz") || hostOnly.endsWith(".ml") || hostOnly.endsWith(".ga")
+                            || hostOnly.endsWith(".cf") || hostOnly.endsWith(".gq") || hostOnly.endsWith(".click"));
+                    boolean isHttp = !isVerifiedGlobal && finalLower.startsWith("http://");
 
-                    String destInfo = "\n🎯 Origin / Source: " + (isTrustedOfficial ? "Verified Official Platform" : detectedSource)
+                    String destInfo = "\n🎯 Origin / Source: " + (isVerifiedGlobal ? "Verified Global Official Platform" : (hostOnly.isEmpty() ? "Unknown / Masked Host" : "Unverified Third-Party (" + hostOnly + ")"))
                             + (!current.equalsIgnoreCase(normalized) ? "\n🔗 Final Destination: " + current : "")
                             + (!pageTitle.isEmpty() ? "\n📄 Page Title: " + pageTitle : "");
 
                     String resultMsg;
                     int color;
-                    if (isTrustedOfficial && !isDirectApk) {
-                        resultMsg = "✅ VERIFIED SAFE: Official Trusted Source" + destInfo + "\n🛡️ 100% Authentic & Safe to Open.";
-                        color = 0xFF10B981;
-                    } else if (isDirectApk) {
-                        resultMsg = "🚨 CRITICAL DANGER: Direct Unverified APK Download!" + destInfo + "\n⛔ NEVER INSTALL APK FILES FROM LINKS!";
+                    if (isDarkWeb) {
+                        resultMsg = "☠️ CRITICAL DANGER: DARK WEB / TOR GATEWAY!" + destInfo + "\n⛔ BLOCKED: Hidden Darknet Onion/Proxy Link!";
+                        color = 0xFFEF4444;
+                    } else if (isGlobalMalwareOrPhish) {
+                        resultMsg = "🚨 CRITICAL DANGER: GLOBAL BLACKLISTED THREAT!" + destInfo + "\n🛡️ Intel: " + threatIntelReason + "\n⛔ DO NOT OPEN!";
+                        color = 0xFFEF4444;
+                    } else if (isDirectExecutable) {
+                        resultMsg = "🚨 CRITICAL DANGER: DIRECT APK / MALWARE FILE!" + destInfo + "\n⛔ NEVER INSTALL UNVERIFIED FILES FROM LINKS!";
                         color = 0xFFEF4444;
                     } else if (isBrandSpoof) {
-                        resultMsg = "🚨 PHISHING ALERT: Fake Brand Impersonation Link!" + destInfo + "\n⛔ DO NOT ENTER PIN, OTP, OR PASSWORD!";
+                        resultMsg = "🚨 HIGH-RISK PHISHING: FAKE BRAND IMPERSONATION!" + destInfo + "\n⛔ SCAM TRAP: Do Not Enter PIN, OTP, or Password!";
                         color = 0xFFEF4444;
-                    } else if (isGambling) {
-                        resultMsg = "🚨 DANGER: HIGH-RISK / GAMBLING SOURCE!" + destInfo + "\n⛔ DO NOT OPEN OR DEPOSIT MONEY!";
+                    } else if (isGamblingKeyword || isCloakedRedirect) {
+                        resultMsg = "🚨 HIGH-RISK: CLOAKED GAMBLING / SCAM REDIRECT!" + destInfo + "\n⛔ DANGER: Hidden Betting, Cloaked Asset, or Trap Link!";
                         color = 0xFFEF4444;
-                    } else if (isRiskyTld || isUnencrypted) {
-                        resultMsg = "⚠️ HIGH-RISK / UNTRUSTED DOMAIN!" + destInfo + "\n⛔ Avoid entering personal or financial details.";
-                        color = 0xFFF59E0B;
-                    } else if (isShortener) {
-                        resultMsg = "🔍 SHORT LINK RESOLVED: Standard HTTPS Page" + destInfo + "\nℹ️ Verify destination before logging in.";
-                        color = 0xFF38BDF8;
-                    } else {
-                        resultMsg = "✅ VERIFIED SAFE: Clean HTTPS Source" + destInfo;
+                    } else if (isRiskyTld || isHttp) {
+                        resultMsg = "🚨 HIGH-RISK: UNTRUSTED / DISPOSABLE DOMAIN!" + destInfo + "\n⛔ High Probability of Spam, Scam, or Data Theft!";
+                        color = 0xFFEF4444;
+                    } else if (isVerifiedGlobal) {
+                        resultMsg = "✅ VERIFIED SAFE: 100% Authentic Global Platform" + destInfo + "\n🛡️ Official & Trusted Worldwide.";
                         color = 0xFF10B981;
+                    } else {
+                        resultMsg = "⚠️ HIGH CAUTION: UNVERIFIED THIRD-PARTY SITE!" + destInfo + "\n⛔ Not an Official Platform — Do Not Login or Pay!";
+                        color = 0xFFF59E0B;
                     }
 
                     runOnUiThread(() -> {

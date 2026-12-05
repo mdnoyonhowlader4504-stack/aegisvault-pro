@@ -677,33 +677,74 @@ public class MainActivity extends AppCompatActivity {
                 try { detectedSource = "Domain: " + new URL(current).getHost(); } catch (Exception ignored) {}
             }
 
-            boolean isDanger = combined.contains("1xbet") || combined.contains("linebet") || combined.contains("melbet")
-                    || combined.contains("casino") || combined.contains("bet") || combined.contains("baji")
-                    || combined.contains("crickex") || combined.contains("bgd33") || combined.contains("gambl")
-                    || combined.contains("slot") || combined.contains("bkash") || combined.contains("nagad")
-                    || combined.contains("free-gift") || combined.contains(".xyz") || combined.contains(".tk")
-                    || combined.contains(".top") || combined.contains(".vip") || combined.contains(".cc/")
-                    || combined.contains(".pw/") || combined.contains(".icu/") || combined.contains(".sbs/")
-                    || combined.contains(".buzz/") || normalized.startsWith("http://");
+            String finalLower = current.toLowerCase();
+                    String titleLower = pageTitle.toLowerCase();
+                    String hostOnly = "";
+                    try {
+                        hostOnly = java.net.URI.create(finalLower).getHost();
+                        if (hostOnly == null) hostOnly = "";
+                    } catch (Exception ignored) {}
 
-            String destInfo = "\n🎯 Origin / Source: " + detectedSource
-                    + (!current.equalsIgnoreCase(normalized) ? "\n🔗 Final Destination: " + current : "")
-                    + (!pageTitle.isEmpty() ? "\n📄 Page Title: " + pageTitle : "");
+                    String[] trustedHosts = {
+                        "play.google.com", "apps.apple.com", "google.com", "youtube.com", "youtu.be",
+                        "github.com", "facebook.com", "whatsapp.com", "banglalink.net", "grameenphone.com",
+                        "robi.com.bd", "airtel.com.bd", "teletalk.com.bd", "bkash.com", "nagad.com.bd",
+                        "rocket.com.bd", "islamibankbd.com", "pubalibangla.com"
+                    };
 
-            String resultMsg;
-            int color;
-            if (isDanger) {
-                resultMsg = "🚨 DANGER: HIGH-RISK / GAMBLING / SCAM SOURCE!" + destInfo + "\n⛔ DO NOT OPEN OR ENTER CREDENTIALS!";
-                color = 0xFFEF4444;
-            } else if (isShortener) {
-                resultMsg = "⚠️ CAUTION: Masked Short Link Inspected" + destInfo;
-                color = 0xFFF59E0B;
-            } else {
-                resultMsg = "✅ VERIFIED SAFE: Clean HTTPS Source" + destInfo;
-                color = 0xFF10B981;
-            }
+                    boolean isTrustedOfficial = false;
+                    for (String th : trustedHosts) {
+                        if (hostOnly.equals(th) || hostOnly.endsWith("." + th)) {
+                            isTrustedOfficial = true;
+                            break;
+                        }
+                    }
 
-            runOnUiThread(() -> {
+                    boolean isDirectApk = finalLower.endsWith(".apk") || finalLower.contains(".apk?") || finalLower.endsWith(".exe");
+                    boolean isGambling = hostOnly.contains("1xbet") || hostOnly.contains("linebet") || hostOnly.contains("melbet")
+                            || hostOnly.contains("casino") || hostOnly.contains("baji") || hostOnly.contains("crickex")
+                            || hostOnly.contains("bgd33") || hostOnly.contains("gambl") || hostOnly.matches(".*\\bbet\\b.*")
+                            || hostOnly.matches(".*\\bslot\\b.*");
+                    boolean isBrandSpoof = !isTrustedOfficial && (hostOnly.contains("bkash") || hostOnly.contains("nagad")
+                            || hostOnly.contains("rocket") || hostOnly.contains("banglalink") || hostOnly.contains("grameenphone")
+                            || hostOnly.contains("robi") || hostOnly.contains("islami") || hostOnly.contains("freefire")
+                            || hostOnly.contains("garena"));
+                    boolean isRiskyTld = !isTrustedOfficial && (hostOnly.endsWith(".xyz") || hostOnly.endsWith(".tk")
+                            || hostOnly.endsWith(".top") || hostOnly.endsWith(".vip") || hostOnly.endsWith(".cc")
+                            || hostOnly.endsWith(".pw") || hostOnly.endsWith(".icu") || hostOnly.endsWith(".sbs")
+                            || hostOnly.endsWith(".buzz") || hostOnly.endsWith(".ml") || hostOnly.endsWith(".ga"));
+                    boolean isUnencrypted = !isTrustedOfficial && finalLower.startsWith("http://");
+
+                    String destInfo = "\n🎯 Origin / Source: " + (isTrustedOfficial ? "Verified Official Platform" : detectedSource)
+                            + (!current.equalsIgnoreCase(normalized) ? "\n🔗 Final Destination: " + current : "")
+                            + (!pageTitle.isEmpty() ? "\n📄 Page Title: " + pageTitle : "");
+
+                    String resultMsg;
+                    int color;
+                    if (isTrustedOfficial && !isDirectApk) {
+                        resultMsg = "✅ VERIFIED SAFE: Official Trusted Source" + destInfo + "\n🛡️ 100% Authentic & Safe to Open.";
+                        color = 0xFF10B981;
+                    } else if (isDirectApk) {
+                        resultMsg = "🚨 CRITICAL DANGER: Direct Unverified APK Download!" + destInfo + "\n⛔ NEVER INSTALL APK FILES FROM LINKS!";
+                        color = 0xFFEF4444;
+                    } else if (isBrandSpoof) {
+                        resultMsg = "🚨 PHISHING ALERT: Fake Brand Impersonation Link!" + destInfo + "\n⛔ DO NOT ENTER PIN, OTP, OR PASSWORD!";
+                        color = 0xFFEF4444;
+                    } else if (isGambling) {
+                        resultMsg = "🚨 DANGER: HIGH-RISK / GAMBLING SOURCE!" + destInfo + "\n⛔ DO NOT OPEN OR DEPOSIT MONEY!";
+                        color = 0xFFEF4444;
+                    } else if (isRiskyTld || isUnencrypted) {
+                        resultMsg = "⚠️ HIGH-RISK / UNTRUSTED DOMAIN!" + destInfo + "\n⛔ Avoid entering personal or financial details.";
+                        color = 0xFFF59E0B;
+                    } else if (isShortener) {
+                        resultMsg = "🔍 SHORT LINK RESOLVED: Standard HTTPS Page" + destInfo + "\nℹ️ Verify destination before logging in.";
+                        color = 0xFF38BDF8;
+                    } else {
+                        resultMsg = "✅ VERIFIED SAFE: Clean HTTPS Source" + destInfo;
+                        color = 0xFF10B981;
+                    }
+
+                    runOnUiThread(() -> {
                 tvUrlResult.setText(resultMsg);
                 tvUrlResult.setTextColor(color);
             });

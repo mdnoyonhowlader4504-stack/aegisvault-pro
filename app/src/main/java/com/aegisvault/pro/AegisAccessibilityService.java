@@ -14,47 +14,49 @@ public class AegisAccessibilityService extends AccessibilityService {
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
         if (!SecurityCryptoVault.isPowerLockEnabled(this)) return;
+        if (System.currentTimeMillis() < SecurityCryptoVault.powerBypassUntil) return;
 
         KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         boolean isPhoneLocked = km != null && km.isKeyguardLocked();
-        if (!isPhoneLocked) return;
 
         String pkg = event.getPackageName() != null ? event.getPackageName().toString().toLowerCase() : "";
         String cls = event.getClassName() != null ? event.getClassName().toString().toLowerCase() : "";
         String text = event.getText() != null ? event.getText().toString().toLowerCase() : "";
 
-        boolean isPowerOrSystemMenu = cls.contains("globalactions")
+        boolean isPowerMenu = cls.contains("globalactions")
                 || cls.contains("shutdown")
                 || text.contains("power off")
                 || text.contains("restart")
-                || text.contains("reboot")
-                || text.contains("emergency")
-                || (pkg.contains("systemui") && (cls.contains("dialog") || cls.contains("panel") || cls.contains("statusbar")));
+                || text.contains("reboot");
 
-        if (!isPowerOrSystemMenu) {
+        boolean isLockedShade = isPhoneLocked && (text.contains("emergency")
+                || (pkg.contains("systemui") && (cls.contains("dialog") || cls.contains("panel") || cls.contains("statusbar"))));
+
+        if (!isPowerMenu) {
             AccessibilityNodeInfo root = getRootInActiveWindow();
             if (root != null) {
                 if (!root.findAccessibilityNodeInfosByText("Power off").isEmpty()
                         || !root.findAccessibilityNodeInfosByText("Restart").isEmpty()
                         || !root.findAccessibilityNodeInfosByText("Shut down").isEmpty()) {
-                    isPowerOrSystemMenu = true;
+                    isPowerMenu = true;
                 }
             }
         }
 
-        if (isPowerOrSystemMenu) {
+        if (isPowerMenu || isLockedShade) {
             long now = System.currentTimeMillis();
-            if (now - lastActionTime > 400) {
+            if (now - lastActionTime > 500) {
                 lastActionTime = now;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
                 }
                 performGlobalAction(GLOBAL_ACTION_BACK);
-                performGlobalAction(GLOBAL_ACTION_HOME);
 
-                Intent alarmIntent = new Intent(this, SecurityGuardService.class);
-                alarmIntent.setAction("ENABLE_POCKET");
-                startService(alarmIntent);
+                if (isPowerMenu) {
+                    Intent verifyIntent = new Intent(this, PowerVerifyActivity.class);
+                    verifyIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(verifyIntent);
+                }
             }
         }
     }

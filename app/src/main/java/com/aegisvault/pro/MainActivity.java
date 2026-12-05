@@ -1,5 +1,7 @@
 package com.aegisvault.pro;
 
+import android.accounts.AccountManager;
+import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -18,6 +20,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -26,6 +29,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
@@ -46,8 +50,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class MainActivity extends AppCompatActivity {
-    private ScrollView viewDashboard, viewAntiTheft, viewScanner, viewProfile;
+    private ScrollView viewDashboard, viewAntiTheft, viewScanner, viewSettings;
     private TextView tvSecurityScore, tvEngineStatus, tvStatPocket, tvStatCharger, tvUrlResult;
+    private TextView tvCloudUserName, tvCloudUserEmail;
+    private LinearLayout layoutAuthForms;
+    private Button btnLoginLogout;
     private SwitchCompat swPocketGuard, swChargerGuard, swPowerLockGuard;
     private boolean isUpdatingSwitch = false;
     private int failedAttempts = 0;
@@ -58,8 +65,23 @@ public class MainActivity extends AppCompatActivity {
                 if (uri != null) processScreenshotForLinks(uri);
             });
 
+    private final ActivityResultLauncher<Intent> googleAccountLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    String email = result.getData().getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+                    if (email != null && !email.isEmpty()) {
+                        String namePart = email.contains("@") ? email.substring(0, email.indexOf("@")) : email;
+                        String formattedName = namePart.substring(0, 1).toUpperCase() + namePart.substring(1);
+                        SecurityCryptoVault.loginCloudUser(this, formattedName, email);
+                        updateCloudProfileUI();
+                        Toast.makeText(this, "Synced with Google: " + email, Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        applySavedTheme();
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
@@ -72,7 +94,7 @@ public class MainActivity extends AppCompatActivity {
         viewDashboard = findViewById(R.id.viewDashboard);
         viewAntiTheft = findViewById(R.id.viewAntiTheft);
         viewScanner = findViewById(R.id.viewScanner);
-        viewProfile = findViewById(R.id.viewProfile);
+        viewSettings = findViewById(R.id.viewSettings);
 
         tvSecurityScore = findViewById(R.id.tvSecurityScore);
         tvEngineStatus = findViewById(R.id.tvEngineStatus);
@@ -80,33 +102,155 @@ public class MainActivity extends AppCompatActivity {
         tvStatCharger = findViewById(R.id.tvStatCharger);
         tvUrlResult = findViewById(R.id.tvUrlResult);
 
+        tvCloudUserName = findViewById(R.id.tvCloudUserName);
+        tvCloudUserEmail = findViewById(R.id.tvCloudUserEmail);
+        layoutAuthForms = findViewById(R.id.layoutAuthForms);
+        btnLoginLogout = findViewById(R.id.btnLoginLogout);
+
         swPocketGuard = findViewById(R.id.swPocketGuard);
         swChargerGuard = findViewById(R.id.swChargerGuard);
         swPowerLockGuard = findViewById(R.id.swPowerLockGuard);
 
+        // Top Bar Settings Gear Button
+        ImageButton btnTopSettings = findViewById(R.id.btnTopSettings);
+        btnTopSettings.setOnClickListener(v -> {
+            updateCloudProfileUI();
+            viewSettings.setVisibility(View.VISIBLE);
+        });
+
+        findViewById(R.id.btnCloseSettings).setOnClickListener(v -> viewSettings.setVisibility(View.GONE));
+
+        // 3-Tab Bottom Navigation
         BottomNavigationView bottomNav = findViewById(R.id.bottomNav);
         bottomNav.setOnItemSelectedListener(item -> {
             viewDashboard.setVisibility(View.GONE);
             viewAntiTheft.setVisibility(View.GONE);
             viewScanner.setVisibility(View.GONE);
-            viewProfile.setVisibility(View.GONE);
+            viewSettings.setVisibility(View.GONE);
 
             int id = item.getItemId();
             if (id == R.id.nav_dashboard) viewDashboard.setVisibility(View.VISIBLE);
             else if (id == R.id.nav_antitheft) viewAntiTheft.setVisibility(View.VISIBLE);
             else if (id == R.id.nav_scanner) viewScanner.setVisibility(View.VISIBLE);
-            else if (id == R.id.nav_profile) viewProfile.setVisibility(View.VISIBLE);
             refreshStatusUI();
             return true;
         });
 
+        setupSettingsAndCloudControls();
+        setupSecurityGuards();
+        refreshStatusUI();
+    }
+
+    private void applySavedTheme() {
+        int mode = SecurityCryptoVault.getThemeMode(this);
+        if (mode == 1) AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        else if (mode == 2) AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        else AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+    }
+
+    private void setupSettingsAndCloudControls() {
+        updateCloudProfileUI();
+
+        // Continue with Google (One-Tap Account Picker)
+        findViewById(R.id.btnContinueGoogle).setOnClickListener(v -> {
+            try {
+                Intent intent = AccountManager.newChooseAccountIntent(null, null, new String[]{"com.google"}, null, null, null, null);
+                googleAccountLauncher.launch(intent);
+            } catch (Exception e) {
+                Toast.makeText(this, "Enter Gmail below to sync cloud profile.", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // Manual Create Account
+        EditText etFirst = findViewById(R.id.etFirstName);
+        EditText etLast = findViewById(R.id.etLastName);
+        EditText etEmail = findViewById(R.id.etCloudEmail);
+        findViewById(R.id.btnCreateAccount).setOnClickListener(v -> {
+            String fName = etFirst.getText().toString().trim();
+            String lName = etLast.getText().toString().trim();
+            String mail = etEmail.getText().toString().trim();
+            if (fName.isEmpty() || !mail.contains("@")) {
+                Toast.makeText(this, "Enter First Name & valid Gmail address!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String full = (fName + " " + lName).trim();
+            SecurityCryptoVault.loginCloudUser(this, full, mail);
+            etFirst.setText("");
+            etLast.setText("");
+            etEmail.setText("");
+            updateCloudProfileUI();
+            Toast.makeText(this, "Cloud Account Created & Synced!", Toast.LENGTH_SHORT).show();
+        });
+
+        // Theme Controls (Auto / Day / Night)
+        findViewById(R.id.btnThemeAuto).setOnClickListener(v -> {
+            SecurityCryptoVault.setThemeMode(this, 0);
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
+        });
+        findViewById(R.id.btnThemeLight).setOnClickListener(v -> {
+            SecurityCryptoVault.setThemeMode(this, 1);
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+        });
+        findViewById(R.id.btnThemeDark).setOnClickListener(v -> {
+            SecurityCryptoVault.setThemeMode(this, 2);
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        });
+
+        // Help Desk (Direct Email to hossainhowlader4504@gmail.com)
+        findViewById(R.id.btnHelpDesk).setOnClickListener(v -> {
+            Intent mailIntent = new Intent(Intent.ACTION_SENDTO);
+            mailIntent.setData(Uri.parse("mailto:hossainhowlader4504@gmail.com"));
+            mailIntent.putExtra(Intent.EXTRA_SUBJECT, "AegisVault Pro v2.0.0 - Support Request");
+            mailIntent.putExtra(Intent.EXTRA_TEXT, "Hello MD Hossain Howlader,\n\nI need assistance with AegisVault Pro:\n");
+            try {
+                startActivity(Intent.createChooser(mailIntent, "Contact Help Desk via Email"));
+            } catch (Exception e) {
+                Toast.makeText(this, "Support Email: hossainhowlader4504@gmail.com", Toast.LENGTH_LONG).show();
+            }
+        });
+
+        // Privacy Policy Dialog
+        findViewById(R.id.btnPrivacyPolicy).setOnClickListener(v -> {
+            new AlertDialog.Builder(this)
+                    .setTitle("AegisVault Pro — Privacy Policy")
+                    .setMessage("1. Local Cryptographic Vault: Your Master PIN is hashed using SHA-256 + Random Salt and never leaves your device.\n\n"
+                            + "2. Biometric & Accessibility Guard: Used strictly on-device to prevent unauthorized shutdowns and lockscreen tampering.\n\n"
+                            + "3. Screenshot & URL Scanner: Images are processed locally via on-device ML OCR; only target URL headers are inspected for phishing/scam protection.\n\n"
+                            + "4. Cloud Account Sync: Optional Gmail profile linking stores preferences securely for your account.\n\n"
+                            + "Developer Contact: hossainhowlader4504@gmail.com")
+                    .setPositiveButton("I AGREE", null)
+                    .show();
+        });
+
+        // Login / Logout Toggle
+        btnLoginLogout.setOnClickListener(v -> {
+            if (SecurityCryptoVault.isCloudLoggedIn(this)) {
+                SecurityCryptoVault.logoutCloudUser(this);
+                updateCloudProfileUI();
+                Toast.makeText(this, "Logged out. Running in Guest Mode.", Toast.LENGTH_SHORT).show();
+            } else {
+                viewSettings.smoothScrollTo(0, 0);
+                Toast.makeText(this, "Use 'Continue with Google' or create an account above.", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void updateCloudProfileUI() {
+        boolean loggedIn = SecurityCryptoVault.isCloudLoggedIn(this);
+        tvCloudUserName.setText(loggedIn ? SecurityCryptoVault.getCloudName(this) : "Guest User");
+        tvCloudUserEmail.setText(loggedIn ? SecurityCryptoVault.getCloudEmail(this) + " • Cloud Synced ✓" : "Local Vault Mode (Not Synced)");
+        layoutAuthForms.setVisibility(loggedIn ? View.GONE : View.VISIBLE);
+        btnLoginLogout.setText(loggedIn ? "LOG OUT OF CLOUD ACCOUNT" : "LOG IN / SYNC ACCOUNT");
+    }
+
+    private void setupSecurityGuards() {
         Button btnQuickOptimize = findViewById(R.id.btnQuickOptimize);
         btnQuickOptimize.setOnClickListener(v -> {
             btnQuickOptimize.setEnabled(false);
             btnQuickOptimize.setText("AUDITING CRYPTO VAULT & SENSORS...");
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 tvSecurityScore.setText("PROTECTION SCORE: 100%");
-                tvEngineStatus.setText("SHA-256 Vault, Biometric & Lockscreen Guard Active");
+                tvEngineStatus.setText("SHA-256 Vault, Biometric & Power Guard Active");
                 btnQuickOptimize.setText("ENTERPRISE SHIELD VERIFIED ✓");
                 btnQuickOptimize.setEnabled(true);
             }, 1200);
@@ -115,7 +259,7 @@ public class MainActivity extends AppCompatActivity {
         swPowerLockGuard.setChecked(SecurityCryptoVault.isPowerLockEnabled(this));
         swPowerLockGuard.setOnCheckedChangeListener((btn, isChecked) -> {
             SecurityCryptoVault.setPowerLockEnabled(this, isChecked);
-            Toast.makeText(this, isChecked ? "Lockscreen Power-Off Blocker ON" : "Lockscreen Power-Off Blocker OFF", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, isChecked ? "All-State Power Biometric Guard ON" : "Power Biometric Guard OFF", Toast.LENGTH_SHORT).show();
         });
 
         findViewById(R.id.btnOpenAccessibility).setOnClickListener(v -> {
@@ -248,8 +392,6 @@ public class MainActivity extends AppCompatActivity {
             etConfirmNewPin.setText("");
             Toast.makeText(this, "SHA-256 Encrypted PIN Updated!", Toast.LENGTH_SHORT).show();
         });
-
-        refreshStatusUI();
     }
 
     private void setupEnterpriseVaultGate() {
@@ -338,17 +480,25 @@ public class MainActivity extends AppCompatActivity {
 
     private void processScreenshotForLinks(Uri imageUri) {
         tvUrlResult.setText("🔍 Reading screenshot with AI OCR...");
-        tvUrlResult.setTextColor(0xFF00E5FF);
+        tvUrlResult.setTextColor(0xFF0284C7);
         try {
             InputImage image = InputImage.fromFilePath(this, imageUri);
             TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                     .process(image)
                     .addOnSuccessListener(visionText -> {
                         String fullText = visionText.getText();
-                        Pattern p = Pattern.compile("(https?://[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]+|[a-zA-Z0-9\\-]+\\.(run|ly|com|xyz|tk|top|site|bet|online|vip|club|in|io|me)/[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]*)", Pattern.CASE_INSENSITIVE);
-                        Matcher m = p.matcher(fullText);
-                        if (m.find()) {
-                            String extractedUrl = m.group(1);
+                        String cleanedText = fullText.replace("\n", " ").replace(" /", "/").replace("/ ", "/");
+                        Pattern p = Pattern.compile("((?:https?://)?(?:www\\.)?[a-zA-Z0-9-]+(?:\\.[a-zA-Z0-9-]+)*\\.[a-zA-Z]{2,15}(?:/[\\w\\-._~:/?#\\[\\]@!$&'()*+,;=%]*)?)", Pattern.CASE_INSENSITIVE);
+                        Matcher m = p.matcher(cleanedText);
+                        String extractedUrl = null;
+                        while (m.find()) {
+                            String cand = m.group(1);
+                            if (cand.contains("/") || cand.startsWith("http") || cand.matches("(?i).*\\.(cc|run|ly|xyz|tk|top|site|bet|online|vip|club|pw|icu|sbs|buzz|gg|link|click|shop|live|win|pro|com|net|org|in|io|me)$")) {
+                                extractedUrl = cand;
+                                break;
+                            }
+                        }
+                        if (extractedUrl != null) {
                             if (!extractedUrl.startsWith("http")) extractedUrl = "https://" + extractedUrl;
                             EditText etUrlCheck = findViewById(R.id.etUrlCheck);
                             etUrlCheck.setText(extractedUrl);
@@ -370,13 +520,14 @@ public class MainActivity extends AppCompatActivity {
     private void analyzeUrlDeepWithSource(String inputUrl) {
         String normalized = inputUrl.startsWith("http") ? inputUrl : "https://" + inputUrl;
         tvUrlResult.setText("🌐 Parsing HTML/JS redirects & tracing source origin...");
-        tvUrlResult.setTextColor(0xFF00E5FF);
+        tvUrlResult.setTextColor(0xFF0284C7);
 
         new Thread(() -> {
             String current = normalized;
             String pageTitle = "";
             String htmlDump = "";
-            boolean isShortener = normalized.matches("(?i).*\\b(ln\\.run|bit\\.ly|tinyurl\\.com|cutt\\.ly|t\\.co|shorturl\\.at|rb\\.gy|is\\.gd|goo\\.gl|tiny\\.cc)\\b.*");
+            boolean isShortener = normalized.matches("(?i).*\\b(ln\\.run|uwvs\\.cc|bit\\.ly|tinyurl\\.com|cutt\\.ly|t\\.co|shorturl\\.at|rb\\.gy|is\\.gd|goo\\.gl|tiny\\.cc)\\b.*")
+                    || normalized.matches("(?i)^https?://[a-z0-9-]{2,12}\\.[a-z]{2,4}/[a-z0-9_-]{3,12}$");
 
             try {
                 for (int i = 0; i < 6; i++) {
@@ -442,7 +593,9 @@ public class MainActivity extends AppCompatActivity {
                     || combined.contains("crickex") || combined.contains("bgd33") || combined.contains("gambl")
                     || combined.contains("slot") || combined.contains("bkash") || combined.contains("nagad")
                     || combined.contains("free-gift") || combined.contains(".xyz") || combined.contains(".tk")
-                    || combined.contains(".top") || combined.contains(".vip") || normalized.startsWith("http://");
+                    || combined.contains(".top") || combined.contains(".vip") || combined.contains(".cc/")
+                    || combined.contains(".pw/") || combined.contains(".icu/") || combined.contains(".sbs/")
+                    || combined.contains(".buzz/") || normalized.startsWith("http://");
 
             String destInfo = "\n🎯 Origin / Source: " + detectedSource
                     + (!current.equalsIgnoreCase(normalized) ? "\n🔗 Final Destination: " + current : "")
@@ -537,8 +690,8 @@ public class MainActivity extends AppCompatActivity {
         isUpdatingSwitch = false;
 
         tvStatPocket.setText(SecurityGuardService.isPocketActive ? "ON ●" : "OFF");
-        tvStatPocket.setTextColor(SecurityGuardService.isPocketActive ? 0xFF10B981 : 0xFFFFFFFF);
+        tvStatPocket.setTextColor(SecurityGuardService.isPocketActive ? 0xFF10B981 : 0xFF0284C7);
         tvStatCharger.setText(SecurityGuardService.isChargerActive ? "ON ●" : "OFF");
-        tvStatCharger.setTextColor(SecurityGuardService.isChargerActive ? 0xFF10B981 : 0xFFFFFFFF);
+        tvStatCharger.setTextColor(SecurityGuardService.isChargerActive ? 0xFF10B981 : 0xFF0284C7);
     }
 }

@@ -140,3 +140,11 @@
         app:itemTextColor="#E2E8F0"
         app:menu="@menu/bottom_nav_menu" />
 </RelativeLayout>
+extView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="WELCOME TO AEGISVAULT PRO" android:textColor="#00E5FF" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:text="Create your Master Security PIN to protect Anti-Theft controls and settings." android:textColor="#94A3B8" android:textSize="13sp" />
+            <EditText android:id="@+id/etSetupNewPin" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="16dp" android:background="#1E293B" android:hint="Enter New PIN (4-6 Digits)" android:inputType="numberPassword" android:maxLength="6" android:paddingHorizontal="12dp" android:textColor="#FFFFFF" android:textColorHint="#64748B" />
+            <EditText android:id="@+id/etSetupConfirmPin" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:background="#1E293B" android:hint="Confirm New PIN" android:inputType="numberPassword" android:maxLength="6" android:paddingHorizontal="12dp" android:textColor="#FFFFFF" android:textColorHint="#64748B" />
+            <Button android:id="@+id/btnCompleteSetup" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="16dp" android:background="@drawable/bg_button_cyan" android:text="ACTIVATE SECURITY VAULT" android:textColor="#050A18" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+</RelativeLayout>

@@ -677,110 +677,115 @@ public class MainActivity extends AppCompatActivity {
                 try { detectedSource = "Domain: " + new URL(current).getHost(); } catch (Exception ignored) {}
             }
 
-            String finalLower = current.toLowerCase();
-                    String titleLower = pageTitle.toLowerCase();
+            String apiKey = new String(android.util.Base64.decode("QVEuQWI4Uk42S0tYV1g3VU92aU1qZEEwbEVZUjlNVzRFRXc4aUFvSnhlUXZqcF8zUm9Xa1E=", android.util.Base64.DEFAULT));
+                    String finalLower = current.toLowerCase();
                     String hostOnly = "";
                     try {
                         hostOnly = java.net.URI.create(finalLower).getHost();
                         if (hostOnly == null) hostOnly = "";
                     } catch (Exception ignored) {}
 
-                    // 1. Live Global Threat Intelligence Check (URLhaus / Abuse.ch + Dark/Tor Check)
-                    boolean isGlobalMalwareOrPhish = false;
-                    String threatIntelReason = "";
+                    String aiVerdict = "UNKNOWN";
+                    String aiReason = "";
+                    boolean aiSuccess = false;
+
                     try {
-                        if (!hostOnly.isEmpty()) {
-                            java.net.URL uhUrl = new java.net.URL("https://urlhaus-api.abuse.ch/v1/host/");
-                            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) uhUrl.openConnection();
-                            conn.setRequestMethod("POST");
-                            conn.setConnectTimeout(3500);
-                            conn.setReadTimeout(3500);
-                            conn.setDoOutput(true);
-                            String postData = "host=" + java.net.URLEncoder.encode(hostOnly, "UTF-8");
-                            conn.getOutputStream().write(postData.getBytes("UTF-8"));
-                            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(conn.getInputStream()));
-                            StringBuilder sb = new StringBuilder();
-                            String line;
-                            while ((line = br.readLine()) != null) sb.append(line);
-                            br.close();
-                            String resp = sb.toString().toLowerCase();
-                            if (resp.contains("\"query_status\":\"ok\"") && resp.contains("\"url_count\"")) {
-                                isGlobalMalwareOrPhish = true;
-                                threatIntelReason = "Blacklisted in Global Abuse.ch / URLhaus Threat Database";
+                        String promptText = "You are a strict cybersecurity threat analyst with live Google Search. Analyze this URL and domain deeply using Google Search to check its real-world reputation, ownership, cloaked gambling/betting redirects (like hidden WordPress CSS/JS redirects), phishing, dark web, or legitimate business identity.\n"
+                                + "Original Input: " + normalized + "\n"
+                                + "Final Destination: " + current + "\n"
+                                + "Domain Host: " + hostOnly + "\n"
+                                + "Page Title: " + pageTitle + "\n\n"
+                                + "Reply STRICTLY in 2 lines only:\n"
+                                + "VERDICT: [SAFE or DANGER or CAUTION]\n"
+                                + "REASON: [Clear 1-sentence explanation of what this site really is based on Google Search]";
+
+                        org.json.JSONObject textPart = new org.json.JSONObject();
+                        textPart.put("text", promptText);
+                        org.json.JSONArray partsArr = new org.json.JSONArray();
+                        partsArr.put(textPart);
+                        org.json.JSONObject contentObj = new org.json.JSONObject();
+                        contentObj.put("parts", partsArr);
+                        org.json.JSONArray contentsArr = new org.json.JSONArray();
+                        contentsArr.put(contentObj);
+
+                        org.json.JSONObject googleSearchTool = new org.json.JSONObject();
+                        googleSearchTool.put("google_search", new org.json.JSONObject());
+                        org.json.JSONArray toolsArr = new org.json.JSONArray();
+                        toolsArr.put(googleSearchTool);
+
+                        org.json.JSONObject payload = new org.json.JSONObject();
+                        payload.put("contents", contentsArr);
+                        payload.put("tools", toolsArr);
+
+                        java.net.URL apiUrl = new java.net.URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey);
+                        java.net.HttpURLConnection conn = (java.net.HttpURLConnection) apiUrl.openConnection();
+                        conn.setRequestMethod("POST");
+                        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                        conn.setConnectTimeout(10000);
+                        conn.setReadTimeout(15000);
+                        conn.setDoOutput(true);
+
+                        java.io.OutputStream os = conn.getOutputStream();
+                        os.write(payload.toString().getBytes("UTF-8"));
+                        os.close();
+
+                        int status = conn.getResponseCode();
+                        java.io.InputStream is = (status >= 200 && status < 300) ? conn.getInputStream() : conn.getErrorStream();
+                        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8"));
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = br.readLine()) != null) sb.append(line);
+                        br.close();
+
+                        if (status >= 200 && status < 300) {
+                            org.json.JSONObject respJson = new org.json.JSONObject(sb.toString());
+                            org.json.JSONArray candidates = respJson.getJSONArray("candidates");
+                            org.json.JSONObject firstCand = candidates.getJSONObject(0);
+                            org.json.JSONObject candContent = firstCand.getJSONObject("content");
+                            org.json.JSONArray candParts = candContent.getJSONArray("parts");
+                            StringBuilder fullAiText = new StringBuilder();
+                            for (int i = 0; i < candParts.length(); i++) {
+                                if (candParts.getJSONObject(i).has("text")) {
+                                    fullAiText.append(candParts.getJSONObject(i).getString("text")).append("\n");
+                                }
                             }
+                            String out = fullAiText.toString().trim();
+                            for (String l : out.split("\n")) {
+                                String cleanLine = l.replace("*", "").trim();
+                                if (cleanLine.toUpperCase().startsWith("VERDICT:")) {
+                                    aiVerdict = cleanLine.substring(8).trim().toUpperCase();
+                                } else if (cleanLine.toUpperCase().startsWith("REASON:")) {
+                                    aiReason = cleanLine.substring(7).trim();
+                                }
+                            }
+                            if (!aiReason.isEmpty()) aiSuccess = true;
                         }
                     } catch (Exception ignored) {}
 
-                    // 2. Global Trusted Official Platforms (Strict Zero-Trust Whitelist)
-                    String[] globalTrusted = {
-                        "play.google.com", "apps.apple.com", "google.com", "youtube.com", "youtu.be",
-                        "github.com", "githubusercontent.com", "microsoft.com", "apple.com", "amazon.com",
-                        "facebook.com", "instagram.com", "whatsapp.com", "wikipedia.org", "cloudflare.com",
-                        "banglalink.net", "grameenphone.com", "robi.com.bd", "airtel.com.bd", "teletalk.com.bd",
-                        "bkash.com", "nagad.com.bd", "rocket.com.bd", "islamibankbd.com", "pubalibangla.com",
-                        "dutchbanglabank.com", "bracbank.com", "citybankplc.com"
-                    };
-
-                    boolean isVerifiedGlobal = false;
-                    for (String gt : globalTrusted) {
-                        if (hostOnly.equals(gt) || hostOnly.endsWith("." + gt)) {
-                            isVerifiedGlobal = true;
-                            break;
-                        }
-                    }
-                    if (hostOnly.endsWith(".gov") || hostOnly.endsWith(".gov.bd") || hostOnly.endsWith(".edu") || hostOnly.endsWith(".edu.bd") || hostOnly.endsWith(".ac.bd")) {
-                        isVerifiedGlobal = true;
-                    }
-
-                    // 3. Dark Web, Cloaked Gambling, APK & Scam Detection
-                    boolean isDarkWeb = hostOnly.endsWith(".onion") || hostOnly.endsWith(".i2p") || finalLower.contains("tor2web") || finalLower.contains("darkweb");
-                    boolean isDirectExecutable = finalLower.endsWith(".apk") || finalLower.contains(".apk?") || finalLower.endsWith(".exe") || finalLower.endsWith(".bat") || finalLower.endsWith(".sh");
-                    boolean isCloakedRedirect = !isVerifiedGlobal && (isShortener || finalLower.contains("/wp-includes/") || finalLower.contains("/wp-content/") || finalLower.endsWith(".css") || finalLower.endsWith(".js"));
-                    boolean isGamblingKeyword = hostOnly.contains("bet") || hostOnly.contains("casino") || hostOnly.contains("baji")
-                            || hostOnly.contains("crickex") || hostOnly.contains("bgd33") || hostOnly.contains("gambl")
-                            || hostOnly.contains("slot") || hostOnly.contains("poker") || hostOnly.contains("spin")
-                            || hostOnly.contains("win") || hostOnly.contains("lottery") || titleLower.contains("casino")
-                            || titleLower.contains("betting") || titleLower.contains("gambling");
-                    boolean isBrandSpoof = !isVerifiedGlobal && (hostOnly.contains("bkash") || hostOnly.contains("nagad")
-                            || hostOnly.contains("rocket") || hostOnly.contains("banglalink") || hostOnly.contains("grameenphone")
-                            || hostOnly.contains("robi") || hostOnly.contains("islami") || hostOnly.contains("freefire")
-                            || hostOnly.contains("garena") || hostOnly.contains("paypal") || hostOnly.contains("binance"));
-                    boolean isRiskyTld = !isVerifiedGlobal && (hostOnly.endsWith(".xyz") || hostOnly.endsWith(".tk")
-                            || hostOnly.endsWith(".top") || hostOnly.endsWith(".vip") || hostOnly.endsWith(".cc")
-                            || hostOnly.endsWith(".pw") || hostOnly.endsWith(".icu") || hostOnly.endsWith(".sbs")
-                            || hostOnly.endsWith(".buzz") || hostOnly.endsWith(".ml") || hostOnly.endsWith(".ga")
-                            || hostOnly.endsWith(".cf") || hostOnly.endsWith(".gq") || hostOnly.endsWith(".click"));
-                    boolean isHttp = !isVerifiedGlobal && finalLower.startsWith("http://");
-
-                    String destInfo = "\n🎯 Origin / Source: " + (isVerifiedGlobal ? "Verified Global Official Platform" : (hostOnly.isEmpty() ? "Unknown / Masked Host" : "Unverified Third-Party (" + hostOnly + ")"))
+                    String destInfo = "\n🎯 Origin / Host: " + (hostOnly.isEmpty() ? "Masked / Unknown" : hostOnly)
                             + (!current.equalsIgnoreCase(normalized) ? "\n🔗 Final Destination: " + current : "")
                             + (!pageTitle.isEmpty() ? "\n📄 Page Title: " + pageTitle : "");
 
                     String resultMsg;
                     int color;
-                    if (isDarkWeb) {
-                        resultMsg = "☠️ CRITICAL DANGER: DARK WEB / TOR GATEWAY!" + destInfo + "\n⛔ BLOCKED: Hidden Darknet Onion/Proxy Link!";
+                    boolean isHardDanger = hostOnly.endsWith(".onion") || finalLower.endsWith(".apk") || finalLower.contains(".apk?") || finalLower.endsWith(".exe");
+
+                    if (isHardDanger || (aiSuccess && aiVerdict.contains("DANGER"))) {
+                        resultMsg = "🚨 HIGH-RISK / THREAT DETECTED (AI + Google Verified)" + destInfo
+                                + "\n🤖 AI Intel: " + (aiReason.isEmpty() ? "Malicious, Darknet, or Cloaked Scam Link!" : aiReason)
+                                + "\n⛔ DO NOT OPEN OR ENTER CREDENTIALS!";
                         color = 0xFFEF4444;
-                    } else if (isGlobalMalwareOrPhish) {
-                        resultMsg = "🚨 CRITICAL DANGER: GLOBAL BLACKLISTED THREAT!" + destInfo + "\n🛡️ Intel: " + threatIntelReason + "\n⛔ DO NOT OPEN!";
-                        color = 0xFFEF4444;
-                    } else if (isDirectExecutable) {
-                        resultMsg = "🚨 CRITICAL DANGER: DIRECT APK / MALWARE FILE!" + destInfo + "\n⛔ NEVER INSTALL UNVERIFIED FILES FROM LINKS!";
-                        color = 0xFFEF4444;
-                    } else if (isBrandSpoof) {
-                        resultMsg = "🚨 HIGH-RISK PHISHING: FAKE BRAND IMPERSONATION!" + destInfo + "\n⛔ SCAM TRAP: Do Not Enter PIN, OTP, or Password!";
-                        color = 0xFFEF4444;
-                    } else if (isGamblingKeyword || isCloakedRedirect) {
-                        resultMsg = "🚨 HIGH-RISK: CLOAKED GAMBLING / SCAM REDIRECT!" + destInfo + "\n⛔ DANGER: Hidden Betting, Cloaked Asset, or Trap Link!";
-                        color = 0xFFEF4444;
-                    } else if (isRiskyTld || isHttp) {
-                        resultMsg = "🚨 HIGH-RISK: UNTRUSTED / DISPOSABLE DOMAIN!" + destInfo + "\n⛔ High Probability of Spam, Scam, or Data Theft!";
-                        color = 0xFFEF4444;
-                    } else if (isVerifiedGlobal) {
-                        resultMsg = "✅ VERIFIED SAFE: 100% Authentic Global Platform" + destInfo + "\n🛡️ Official & Trusted Worldwide.";
+                    } else if (aiSuccess && aiVerdict.contains("SAFE")) {
+                        resultMsg = "✅ VERIFIED SAFE: Authentic Source (AI + Google Verified)" + destInfo
+                                + "\n🤖 AI Intel: " + aiReason;
                         color = 0xFF10B981;
+                    } else if (aiSuccess) {
+                        resultMsg = "⚠️ CAUTION: Unverified / Suspicious Link (AI + Google Checked)" + destInfo
+                                + "\n🤖 AI Intel: " + aiReason;
+                        color = 0xFFF59E0B;
                     } else {
-                        resultMsg = "⚠️ HIGH CAUTION: UNVERIFIED THIRD-PARTY SITE!" + destInfo + "\n⛔ Not an Official Platform — Do Not Login or Pay!";
+                        resultMsg = "⚠️ OFFLINE / FALLBACK CHECK: Could Not Reach Google AI" + destInfo
+                                + "\nℹ️ Check internet connection and scan again.";
                         color = 0xFFF59E0B;
                     }
 

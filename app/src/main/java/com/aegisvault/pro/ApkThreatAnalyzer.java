@@ -187,7 +187,12 @@ public class ApkThreatAnalyzer {
 
     private void scanBytes(byte[] data, List<String> perms, List<String> findings, boolean manifestMode) {
         String ascii = new String(data, StandardCharsets.ISO_8859_1);
-        String utf16 = new String(data, StandardCharsets.UTF_16LE);
+        String utf16 = "";
+        try {
+            if (data.length <= 2 * 1024 * 1024) {
+                utf16 = new String(data, StandardCharsets.UTF_16LE);
+            }
+        } catch (Throwable ignored) {}
         if (manifestMode) {
             for (String k : HIGH_RISK_WEIGHTS.keySet()) if ((ascii.contains(k) || utf16.contains(k)) && !perms.contains(k)) perms.add(k);
             if ((ascii.contains("AccessibilityService") || utf16.contains("AccessibilityService")) && !perms.contains("BIND_ACCESSIBILITY_SERVICE")) {
@@ -243,7 +248,7 @@ public class ApkThreatAnalyzer {
 
     private String sha256Bytes(byte[] b) {
         try { return bytesToHex(MessageDigest.getInstance("SHA-256").digest(b)); }
-        catch (Exception e) { return "unknown"; }
+        catch (Throwable e) { return "unknown"; }
     }
 
     private String bytesToHex(byte[] bytes) {

@@ -172,6 +172,7 @@
             <!-- Section: Settings -->
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:layout_marginBottom="8dp" android:text="Settings" android:textColor="@color/text_secondary" android:textSize="13sp" android:textStyle="bold" />
 
+            <Button android:id="@+id/btnOpenPro" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginBottom="10dp" android:background="@drawable/bg_cyan_button" android:text="⭐ Upgrade to PRO (bKash/Nagad/QR)" android:textColor="#05080D" android:textStyle="bold" />
             <LinearLayout android:id="@+id/rowAccountMgmt" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="4dp">
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Account management" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold" />
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="›" android:textColor="@color/text_secondary" android:textSize="22sp" />

@@ -94,6 +94,7 @@ public class MainActivity extends AppCompatActivity {
 
 
         setContentView(R.layout.activity_main);
+        android.view.View btnPro = findViewById(R.id.btnOpenPro); if (btnPro != null) btnPro.setOnClickListener(v -> startActivity(new android.content.Intent(this, com.aegisvault.pro.ui.SubscriptionActivity.class)));
         android.widget.Button btnPickApk = findViewById(R.id.btnPickApkScan);
         if (btnPickApk != null) {
             btnPickApk.setOnClickListener(v -> apkPickerLauncher.launch("*/*"));

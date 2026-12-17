@@ -56,5 +56,6 @@
                 android:name="android.app.device_admin"
                 android:resource="@xml/device_admin_policies" />
         </receiver>
+            <activity android:name="com.aegisvault.pro.ui.SubscriptionActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Theme.AppCompat.NoActionBar" />
     </application>
 </manifest>

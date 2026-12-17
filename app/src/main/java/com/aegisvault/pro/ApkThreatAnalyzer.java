@@ -53,7 +53,8 @@ public class ApkThreatAnalyzer {
             sb.append("APK Threat Analysis (Offline Static)\n");
             sb.append("File: ").append(fileName).append(" (").append(fileSizeBytes).append(" bytes)\n");
             sb.append("SHA-256: ").append(sha256).append(fromCache ? " [Cached]\n" : "\n");
-            sb.append("Risk Level: ").append(riskLevel).append(" (Score: ").append(riskScore).append("/100)\n");
+            String badge = "HIGH RISK".equals(riskLevel) ? "❌ HIGH RISK" : ("SUSPICIOUS".equals(riskLevel) ? "⚠️ SUSPICIOUS" : "✅ SAFE (LOW RISK)");
+            sb.append("Verdict: ").append(badge).append(" (Score: ").append(riskScore).append("/100)\n");
             sb.append("\nReasons:\n");
             if (findings.isEmpty()) {
                 sb.append("• No high-risk or suspicious static indicators detected.\n");
@@ -144,6 +145,9 @@ public class ApkThreatAnalyzer {
                 if ("androidmanifest.xml".equals(lower)) {
                     hasManifest = true;
                     scanBytes(readStreamBytes(zis), perms, findings, true);
+                } else if ((lower.startsWith("assets/") || lower.startsWith("res/")) && (lower.endsWith(".apk") || lower.endsWith(".dex") || lower.endsWith(".jar"))) {
+                    findings.add("Hidden embedded payload in " + name);
+                    perms.add("HIDDEN_PAYLOAD");
                 } else if (lower.endsWith(".dex")) {
                     hasDex = true;
                     scanBytes(readStreamBytes(zis), perms, findings, false);

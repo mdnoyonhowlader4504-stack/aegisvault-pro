@@ -181,12 +181,13 @@ public class ApkThreatAnalyzer {
 
     private void scanBytes(byte[] data, List<String> perms, List<String> findings, boolean manifestMode) {
         String ascii = new String(data, StandardCharsets.ISO_8859_1);
+        String utf16 = new String(data, StandardCharsets.UTF_16LE);
         if (manifestMode) {
             for (String k : HIGH_RISK_WEIGHTS.keySet()) if (ascii.contains(k) && !perms.contains(k)) perms.add(k);
             if (ascii.contains("usesCleartextTraffic") && ascii.contains("true")) findings.add("Cleartext HTTP allowed");
         } else {
             for (String api : SUSPICIOUS_APIS) {
-                if (ascii.contains(api)) {
+                if (ascii.contains(api) || utf16.contains(api)) {
                     String tag = "API:" + api;
                     if (!perms.contains(tag)) perms.add(tag);
                     findings.add("Suspicious API: " + api);

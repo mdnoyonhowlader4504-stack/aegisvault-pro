@@ -146,7 +146,7 @@ public class ApkThreatAnalyzer {
                     hasManifest = true;
                     scanBytes(readStreamBytes(zis), perms, findings, true);
                 } else if ((lower.startsWith("assets/") || lower.startsWith("res/")) && (lower.endsWith(".apk") || lower.endsWith(".dex") || lower.endsWith(".jar"))) {
-                    findings.add("Hidden embedded payload in " + name);
+                    findings.add("Hidden embedded payload in " + lower);
                     perms.add("HIDDEN_PAYLOAD");
                 } else if (lower.endsWith(".dex")) {
                     hasDex = true;

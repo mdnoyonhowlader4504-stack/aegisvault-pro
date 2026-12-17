@@ -129,7 +129,13 @@ public class ApkThreatAnalyzer {
             }
         }
         if (score > 100) score = 100;
-        String level = score >= 50 ? "HIGH RISK" : (score >= 20 ? "SUSPICIOUS" : "LOW RISK");
+        if (perms.contains("HIDDEN_PAYLOAD")) score += 45;
+            if (perms.contains("REQUEST_INSTALL_PACKAGES") && perms.contains("RECEIVE_BOOT_COMPLETED")) {
+                score = Math.max(score, 75);
+                findings.add("Dropper pattern: REQUEST_INSTALL_PACKAGES + RECEIVE_BOOT_COMPLETED");
+            }
+            if (score > 100) score = 100;
+            String level = score >= 50 ? "HIGH RISK" : (score >= 20 ? "SUSPICIOUS" : "LOW RISK");
         ThreatReport report = new ThreatReport(displayName, sha256, size, score, level, false, findings, perms, sigs);
         SecurityCryptoVault.getInstance(appContext).cacheApkReport(sha256, serializeReport(report));
         return report;
@@ -183,7 +189,11 @@ public class ApkThreatAnalyzer {
         String ascii = new String(data, StandardCharsets.ISO_8859_1);
         String utf16 = new String(data, StandardCharsets.UTF_16LE);
         if (manifestMode) {
-            for (String k : HIGH_RISK_WEIGHTS.keySet()) if (ascii.contains(k) && !perms.contains(k)) perms.add(k);
+            for (String k : HIGH_RISK_WEIGHTS.keySet()) if ((ascii.contains(k) || utf16.contains(k)) && !perms.contains(k)) perms.add(k);
+            if ((ascii.contains("AccessibilityService") || utf16.contains("AccessibilityService")) && !perms.contains("BIND_ACCESSIBILITY_SERVICE")) {
+                perms.add("BIND_ACCESSIBILITY_SERVICE");
+                findings.add("Hidden AccessibilityService reference detected");
+            }
             if (ascii.contains("usesCleartextTraffic") && ascii.contains("true")) findings.add("Cleartext HTTP allowed");
         } else {
             for (String api : SUSPICIOUS_APIS) {

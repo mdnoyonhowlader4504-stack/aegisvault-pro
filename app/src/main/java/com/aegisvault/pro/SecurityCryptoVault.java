@@ -97,4 +97,14 @@ public class SecurityCryptoVault {
             return "";
         }
     }
+
+    public static SecurityCryptoVault getInstance(Context ctx) {
+        return new SecurityCryptoVault();
+    }
+    public void cacheApkReport(String sha256, String report) {
+        if (sha256 == null || report == null) return;
+    }
+    public String getCachedApkReport(String sha256) {
+        return null;
+    }
 }

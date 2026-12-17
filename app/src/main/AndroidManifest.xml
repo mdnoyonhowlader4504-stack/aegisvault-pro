@@ -22,7 +22,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+                <intent-filter>
+            <action android:name="android.intent.action.SEND" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:mimeType="application/vnd.android.package-archive" />
+            <data android:mimeType="*/*" />
+        </intent-filter>
+</activity>
         <activity android:name=".FakeShutdownActivity" android:exported="false" android:screenOrientation="portrait" android:theme="@style/Theme.AppCompat.NoActionBar" />
         <activity android:name=".PowerVerifyActivity" android:exported="false" android:excludeFromRecents="true" android:launchMode="singleInstance" android:screenOrientation="portrait" android:theme="@style/Theme.AppCompat.NoActionBar" />
         <service android:name=".SecurityGuardService" android:enabled="true" android:exported="false" android:foregroundServiceType="specialUse" />

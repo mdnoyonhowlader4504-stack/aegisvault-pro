@@ -86,6 +86,14 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         applySavedTheme();
         super.onCreate(savedInstanceState);
+        Intent incoming = getIntent();
+        if (incoming != null && Intent.ACTION_SEND.equals(incoming.getAction())) {
+            android.net.Uri sharedUri = incoming.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (sharedUri != null) {
+                analyzeSharedOrPickedApk(sharedUri);
+            }
+        }
+
         setContentView(R.layout.activity_main);
         
 
@@ -992,4 +1000,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     
+
+    private void analyzeSharedOrPickedApk(android.net.Uri apkUri) {
+        if (apkUri == null) return;
+        android.widget.TextView outView = findViewById(R.id.tvAppAuditResult);
+        if (outView != null) outView.setText("Analyzing APK offline...");
+        new Thread(() -> {
+            try {
+                ApkThreatAnalyzer.ThreatReport rep = new ApkThreatAnalyzer(this).analyzeApkUri(apkUri);
+                runOnUiThread(() -> {
+                    if (outView != null) outView.setText(rep.formatSummary());
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (outView != null) outView.setText("APK scan error: " + e.getMessage());
+                });
+            }
+        }).start();
+    }
 }

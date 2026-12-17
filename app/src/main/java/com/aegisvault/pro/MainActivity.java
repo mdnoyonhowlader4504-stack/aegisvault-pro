@@ -63,6 +63,11 @@ public class MainActivity extends AppCompatActivity {
     private int failedAttempts = 0;
     private long lockoutEndTime = 0;
 
+        private final ActivityResultLauncher<String> apkPickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) analyzeSharedOrPickedApk(uri);
+            });
+
     private final ActivityResultLauncher<String> imagePickerLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
                 if (uri != null) processScreenshotForLinks(uri);
@@ -86,15 +91,20 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         applySavedTheme();
         super.onCreate(savedInstanceState);
+
+
+        setContentView(R.layout.activity_main);
+        android.widget.Button btnPickApk = findViewById(R.id.btnPickApkScan);
+        if (btnPickApk != null) {
+            btnPickApk.setOnClickListener(v -> apkPickerLauncher.launch("*/*"));
+        }
         Intent incoming = getIntent();
         if (incoming != null && Intent.ACTION_SEND.equals(incoming.getAction())) {
             android.net.Uri sharedUri = incoming.getParcelableExtra(Intent.EXTRA_STREAM);
             if (sharedUri != null) {
-                analyzeSharedOrPickedApk(sharedUri);
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> analyzeSharedOrPickedApk(sharedUri), 800);
             }
         }
-
-        setContentView(R.layout.activity_main);
         
 
         Intent serviceIntent = new Intent(this, SecurityGuardService.class);

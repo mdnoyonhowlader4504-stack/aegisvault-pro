@@ -113,6 +113,11 @@ public class ApkThreatAnalyzer {
         if (cached != null && !cached.isEmpty()) return parseCachedReport(displayName, sha256, size, cached);
 
         int score = 0;
+        boolean hasOversizedManifest = false;
+        long manifestUncompressedSize = 0;
+        int largeAssetsCount = 0;
+        long dexSize = -1;
+        boolean hasDynLoader = false;
         List<String> findings = new ArrayList<>();
         List<String> perms = new ArrayList<>();
         List<String> sigs = new ArrayList<>();
@@ -130,6 +135,27 @@ public class ApkThreatAnalyzer {
         }
         if (score > 100) score = 100;
         if (perms.contains("HIDDEN_PAYLOAD")) score += 45;
+            if (hasOversizedManifest) {
+                int mScore = manifestUncompressedSize > 32L * 1024 * 1024 ? 20 : 12;
+                score += mScore;
+                findings.add("Oversized Manifest (" + (manifestUncompressedSize / (1024 * 1024)) + " MB) - possible padding/anti-analysis (+" + mScore + ")");
+            }
+            if (largeAssetsCount > 0) {
+                score += 20;
+                findings.add("Suspicious Assets: " + largeAssetsCount + " large extensionless file(s) in assets/ (+20)");
+            }
+            if (dexSize > 0 && dexSize < 256L * 1024) {
+                for (String f : findings) {
+                    if (f.contains("DexClassLoader") || f.contains("PathClassLoader")) {
+                        hasDynLoader = true;
+                        break;
+                    }
+                }
+                if (hasDynLoader) {
+                    score += 20;
+                    findings.add("Small Loader DEX (" + (dexSize / 1024) + " KB) with Dynamic Class Loading (+20)");
+                }
+            }
             boolean hasInstall = false, hasBoot = false;
             for (String pm : perms) {
                 if (pm.contains("REQUEST_INSTALL_PACKAGES")) hasInstall = true;

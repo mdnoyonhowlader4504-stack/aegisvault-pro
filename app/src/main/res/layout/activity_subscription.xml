@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/av_obsidian" android:padding="16dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="AegisVault Pro" android:textColor="@color/av_cyan" android:textSize="24sp" android:textStyle="bold" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:text="Server-Verified License • Cloud Defense" android:textColor="@color/av_text_secondary" android:textSize="13sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+            android:background="@drawable/bg_premium_card" android:orientation="vertical" android:padding="14dp">
+            <RadioGroup android:id="@+id/rgPlans" android:layout_width="match_parent" android:layout_height="wrap_content">
+                <RadioButton android:id="@+id/rb1Month" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="১ মাস (Starter) — ৳69" android:textColor="@color/av_text_primary" android:buttonTint="@color/av_cyan" />
+                <RadioButton android:id="@+id/rb6Month" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:checked="true" android:text="৬ মাস (Best Value) — ৳249" android:textColor="@color/av_emerald" android:textStyle="bold" android:buttonTint="@color/av_emerald" />
+                <RadioButton android:id="@+id/rb1Year" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="১ বছর (Ultimate Saver) — ৳449" android:textColor="@color/av_cyan" android:textStyle="bold" android:buttonTint="@color/av_cyan" />
+            </RadioGroup>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            android:background="@drawable/bg_premium_card" android:orientation="vertical" android:padding="14dp">
+            <Button android:id="@+id/btnCopyBkash" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:backgroundTint="@color/av_bkash" android:text="bKash: 01909662166 (কপি)" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/btnCopyNagad" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:backgroundTint="@color/av_nagad" android:text="Nagad: 01908951470 (কপি)" android:textColor="#FFFFFF" />
+            <Button android:id="@+id/btnCopyRocket" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:backgroundTint="@color/av_rocket" android:text="Rocket: 01908951470 (কপি)" android:textColor="#FFFFFF" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:text="CellFin বাংলা কিউআর — 01908951470" android:textColor="@color/av_emerald" android:textStyle="bold" />
+            <ImageView android:id="@+id/imgBanglaQr" android:layout_width="match_parent" android:layout_height="240dp"
+                android:layout_marginTop="6dp" android:scaleType="fitCenter" android:src="@drawable/bangla_qr" android:contentDescription="QR" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp"
+            android:layout_marginBottom="20dp" android:background="@drawable/bg_premium_card" android:orientation="vertical" android:padding="14dp">
+            <EditText android:id="@+id/etSenderNumber" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="সেন্ডার নম্বর (01XXXXXXXXX)" android:inputType="phone" android:textColor="@color/av_text_primary" android:textColorHint="@color/av_text_secondary" />
+            <EditText android:id="@+id/etTrxId" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:hint="Transaction ID (TrxID)" android:inputType="textCapCharacters" android:textColor="@color/av_text_primary" android:textColorHint="@color/av_text_secondary" />
+            <Button android:id="@+id/btnVerifyPayment" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp"
+                android:background="@drawable/bg_cyan_button" android:text="ভেরিফাই ও আনলক রিকোয়েস্ট" android:textColor="@color/av_obsidian" android:textStyle="bold" />
+            <TextView android:id="@+id/tvPaymentStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="সব লাইসেন্স সার্ভার-সাইডে যাচাই করা হয়।" android:textColor="@color/av_text_secondary" android:textSize="12sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -130,7 +130,12 @@ public class ApkThreatAnalyzer {
         }
         if (score > 100) score = 100;
         if (perms.contains("HIDDEN_PAYLOAD")) score += 45;
-            if (perms.contains("REQUEST_INSTALL_PACKAGES") && perms.contains("RECEIVE_BOOT_COMPLETED")) {
+            boolean hasInstall = false, hasBoot = false;
+            for (String pm : perms) {
+                if (pm.contains("REQUEST_INSTALL_PACKAGES")) hasInstall = true;
+                if (pm.contains("RECEIVE_BOOT_COMPLETED")) hasBoot = true;
+            }
+            if (hasInstall && hasBoot) {
                 score = Math.max(score, 75);
                 findings.add("Dropper pattern: REQUEST_INSTALL_PACKAGES + RECEIVE_BOOT_COMPLETED");
             }

@@ -130,6 +130,7 @@ public class ApkThreatAnalyzer {
                 if (p.contains(e.getKey())) {
                     score += e.getValue();
                     findings.add("Sensitive capability '" + e.getKey() + "' detected (+" + e.getValue() + ")");
+                    break;
                 }
             }
         }
@@ -162,11 +163,15 @@ public class ApkThreatAnalyzer {
                 if (pm.contains("RECEIVE_BOOT_COMPLETED")) hasBoot = true;
             }
             if (hasInstall && hasBoot) {
-                score = Math.max(score, 75);
-                findings.add("Dropper pattern: REQUEST_INSTALL_PACKAGES + RECEIVE_BOOT_COMPLETED");
+                if (hasOversizedManifest || largeAssetsCount > 0 || hasDynLoader || perms.contains("HIDDEN_PAYLOAD")) {
+                    score = Math.max(score, 80);
+                    findings.add("Confirmed Dropper Pattern: Install+Boot combined with structural anomaly");
+                } else {
+                    findings.add("Note: Install+Boot permissions present (common in App Stores like F-Droid)");
+                }
             }
             if (score > 100) score = 100;
-            String level = score >= 50 ? "HIGH RISK" : (score >= 20 ? "SUSPICIOUS" : "LOW RISK");
+            String level = score >= 65 ? "HIGH RISK" : (score >= 30 ? "SUSPICIOUS" : "LOW RISK");
         ThreatReport report = new ThreatReport(displayName, sha256, size, score, level, false, findings, perms, sigs);
         SecurityCryptoVault.getInstance(appContext).cacheApkReport(sha256, serializeReport(report));
         return report;
